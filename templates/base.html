@@ -57,6 +57,41 @@
       padding: .75rem 1rem; border-top: 1px solid #dee2e6;
     }
 
+    /* ── 提示条（toast）：视口上方居中，从上方滑入 / 向上滑出 ─────────────
+       颜色按 Django 的 message tag 取（success / error / warning / info），
+       不再用 Bootstrap 的 alert 类（旧代码里 error 会渲染成不存在的 alert-error）。 */
+    .app-toast-zone {
+      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+      z-index: 1040;                      /* 高于内容与右下角 FAB(1030)；原生 dialog 在最顶层 */
+      display: flex; flex-direction: column; align-items: center; gap: .5rem;
+      width: max-content; max-width: min(560px, 92vw);
+      pointer-events: none;               /* 容器不挡点击，条目自己恢复 */
+    }
+    .app-toast {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: .75rem;
+      padding: .6rem .75rem .6rem 1rem;
+      background: #fff; color: #212529;
+      border-radius: .5rem; border-left: 4px solid #6c757d;
+      box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .18);
+      animation: app-toast-in .25s ease-out both;
+    }
+    .app-toast--success { border-left-color: #198754; }
+    .app-toast--error   { border-left-color: #dc3545; }
+    .app-toast--warning { border-left-color: #ffc107; }
+    .app-toast--leaving { animation: app-toast-out .3s ease-in both; }
+    @keyframes app-toast-in {
+      from { opacity: 0; transform: translateY(-1.5rem); }
+      to   { opacity: 1; transform: none; }
+    }
+    @keyframes app-toast-out {
+      from { opacity: 1; transform: none; }
+      to   { opacity: 0; transform: translateY(-1.5rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-toast, .app-toast--leaving { animation: none; }
+    }
+
     /* 右下角悬浮新增按钮（文档 13 §2.2） */
     .app-fab {
       position: fixed;
@@ -111,13 +146,21 @@
   <div class="flex-grow-1 min-vw-0">
     {% block subnav %}{% endblock %}
     <main class="container-fluid px-4 py-4 app-main">
-      {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible">{{ message }}</div>
-      {% endfor %}
       {% block content %}{% endblock %}
     </main>
   </div>
 
+</div>
+
+{# ── 提示条（toast）：固定在上方居中，从上方滑入/滑出 ── #}
+{# 放在 flex 容器之外，且不放进 <main>：position: fixed 不受父容器影响，但别让它参与内容布局 #}
+<div class="app-toast-zone" id="app-toasts" role="status" aria-live="polite">
+  {% for message in messages %}
+  <div class="app-toast app-toast--{{ message.tags }}" data-toast>
+    <span class="app-toast-text">{{ message }}</span>
+    <button type="button" class="btn-close" data-toast-close aria-label="关闭"></button>
+  </div>
+  {% endfor %}
 </div>
 
 {# ── 悬浮新增按钮：默认输出；不需要它的页面在子模板里覆写为空（文档 13 §3） ── #}

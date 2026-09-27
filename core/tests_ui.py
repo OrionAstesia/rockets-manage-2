@@ -191,3 +191,64 @@ class EmptyStateWordingTests(TestCase):
         self.assertContains(response, "还没有存档")
         self.assertContains(response, "右下角")
         self.assertNotContains(response, "上面的表单")
+
+
+class ToastTests(TestCase):
+    """增删改的成功/失败提示改成上方居中的 toast（文档 12 §7.4）。"""
+
+    def setUp(self):
+        self.save = Save.objects.create(name="生涯存档")
+        self.url = reverse("ops:save_payloads", args=[self.save.pk])
+
+    def payload(self, **overrides):
+        data = {"action": "create", "prefix": "new", "new-name": "载荷 A",
+                "new-payload_type": "PROBE", "new-mass": "1", "new-diameter": "",
+                "new-crew_capacity": "0", "new-cost": "0", "new-note": ""}
+        data.update(overrides)
+        return data
+
+    def test_success_message_becomes_a_success_toast(self):
+        response = self.client.post(self.url, self.payload(), follow=True)
+        self.assertContains(response, 'class="app-toast app-toast--success"')
+        self.assertContains(response, "已新增。")
+        self.assertNotContains(response, "alert alert-")      # 旧的方框提示不再出现
+
+    def test_error_message_becomes_an_error_toast(self):
+        # 带 confirmed 但 pk 不存在 → 走「要删除的记录不存在。」
+        response = self.client.post(
+            self.url, {"action": "delete", "pk": 999, "confirmed": "yes"}, follow=True,
+        )
+        self.assertContains(response, 'class="app-toast app-toast--error"')
+        self.assertContains(response, "要删除的记录不存在。")
+        self.assertNotContains(response, "alert alert-")
+
+    def test_unconfirmed_delete_warns_and_keeps_the_object(self):
+        response = self.client.post(self.url, {"action": "delete", "pk": 999}, follow=True)
+        self.assertContains(response, 'class="app-toast app-toast--error"')
+        self.assertContains(response, "删除未确认。")
+
+    def test_toast_zone_always_exists_but_is_empty_without_messages(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'id="app-toasts"')
+        self.assertContains(response, 'aria-live="polite"')
+        self.assertNotContains(response, "data-toast")
+
+    def test_toast_carries_a_close_button(self):
+        response = self.client.post(self.url, self.payload(), follow=True)
+        self.assertContains(response, "data-toast-close")
+
+    def test_toast_css_and_js_contract(self):
+        """定位（上方居中）、两个 keyframes、reduced-motion 兜底、JS 的滑出钩子都在位。"""
+        html = self.client.get(self.url).content.decode()
+        zone = css_block(html, ".app-toast-zone")
+        for expected in ("position: fixed", "top: 1rem", "left: 50%",
+                         "translateX(-50%)", "z-index: 1040"):
+            self.assertIn(expected, zone)
+        self.assertIn("@keyframes app-toast-in", html)
+        self.assertIn("@keyframes app-toast-out", html)
+        self.assertIn("prefers-reduced-motion", html)
+        self.assertIn("app-toast-out", css_block(html, ".app-toast--leaving"))
+
+        js = (Path(settings.BASE_DIR) / "static" / "js" / "modal.js").read_text(encoding="utf-8")
+        self.assertIn("[data-toast]", js)
+        self.assertIn("app-toast--leaving", js)

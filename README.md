@@ -28,7 +28,7 @@
 | 数据库 | **SQLite**（单文件 `db.sqlite3`，可直接拷贝备份） |
 | Python | **3.10**，conda 环境名 **`rocket`** |
 | 其他依赖 | **无**（不用 numpy、不用 DRF、不用 JS 库） |
-| 前端 | Django 模板 + Bootstrap 5（CDN）＋**一个 30 行的原生 JS**（`static/js/modal.js`，只负责开关原生 `<dialog>`；无 AJAX、无前端校验、无 JS 库） |
+| 前端 | Django 模板 + Bootstrap 5（CDN）＋**一个约 40 行的原生 JS**（`static/js/modal.js`：开关原生 `<dialog>` 与提示条 toast；无 AJAX、无前端校验、无 JS 库） |
 | 测试 | `manage.py test` |
 
 ---
@@ -47,7 +47,7 @@ fleet/                   Rocket / RocketStage / Payload + 表单 + 火箭详情�
 spaceflight/             Site / Spacecraft 模型与表单（没有自己的 URL，页面在 ops 里）
 ops/                     Save / FlightLog + 表单 + /saves/<pk>/<五类>/ 列表页（带弹窗）+ /schedule/
 services/orbital.py      7 个纯计算函数（周期 / 拱点 / 高度 / 逐级 Δv）
-static/js/modal.js       唯一的 JS：开关弹窗、点遮罩关闭、校验失败后自动重开
+static/js/modal.js       唯一的 JS：开关弹窗、点遮罩关闭、失败后自动重开、提示条到时滑出
 templates/
   base.html              左侧主导航 + {% block subnav %} + messages + 右下角悬浮「+」按钮
   includes/_dialog.html  通用弹窗骨架（所有增删改弹窗都用它）
@@ -125,7 +125,7 @@ python manage.py runserver 127.0.0.1:8000
 
 `docs/archive/` 是设计过程存档（早期更庞大、已作废的设计），只在想知道「为什么这样定」时翻。
 
-**边界**：无 AJAX（JS 只管开关弹窗，数据仍走浏览器原生表单 POST）、无前端校验（校验全在服务端，错误回显到弹窗）、无多态外键、无 1:1 继承、无嵌套 FormSet、无 JS 库、无新 Python 依赖（只要 Django）。
+**边界**：无 AJAX（JS 只管开关弹窗与提示条，数据仍走浏览器原生表单 POST）、无前端校验（校验全在服务端，错误回显到弹窗）、无多态外键、无 1:1 继承、无嵌套 FormSet、无 JS 库、无新 Python 依赖（只要 Django）。
 
 ---
 
