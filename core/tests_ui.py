@@ -17,6 +17,15 @@ from ops.models import Save
 from spaceflight.models import Site
 
 
+def css_block(html, selector):
+    """取出内联样式里某个选择器的声明块（用来断言关键声明在位）。
+
+    只看「有没有这几条声明」，不比较整块 CSS 的写法，所以调整顺序/缩进/换行都不会误报。
+    """
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", html)
+    return match.group(1) if match else ""
+
+
 class ModalShellTests(TestCase):
     """JS 引入、每个列表页都有弹窗、FAB 该有的有/该没有的没有、旧入口已清掉。"""
 
@@ -124,6 +133,22 @@ class ModalShellTests(TestCase):
         self.assertIn("background-color: #fff;", html)
         self.assertIn(".app-dialog-header {", html)
         self.assertIn(".app-dialog-footer {", html)
+
+    def test_header_and_footer_stay_fixed_while_body_scrolls(self):
+        """面板竖排：头/脚固定高度，只有中间 body 滚动（body 必须 min-height:0 才会出现内部滚动条）。"""
+        html = self.client.get(reverse("core:save_list")).content.decode()
+        panel = css_block(html, ".app-dialog-panel")
+        self.assertIn("display: flex", panel)
+        self.assertIn("flex-direction: column", panel)
+        self.assertIn("overflow: hidden", panel)
+        self.assertIn("max-height:", panel)
+        for selector in (".app-dialog-header", ".app-dialog-footer"):
+            with self.subTest(selector=selector):
+                self.assertIn("flex: 0 0 auto", css_block(html, selector))
+        body = css_block(html, ".app-dialog-body")
+        self.assertIn("flex: 1 1 auto", body)
+        self.assertIn("min-height: 0", body)
+        self.assertIn("overflow-y: auto", body)
 
     def test_modal_js_uses_the_same_class_as_the_markup(self):
         """modal.js 里点遮罩关闭用的选择器必须与 `_dialog.html` 的类名一致。"""

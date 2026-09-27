@@ -24,23 +24,35 @@
     dialog.app-dialog { border: none; padding: 0; background: transparent; max-width: 100vw; }
     dialog.app-dialog[open] { display: block; }
     dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+    /* 面板是竖向 flex：头与脚固定高度（flex: 0 0 auto），中间 body 占满剩余并自己滚动。
+       body 上的 min-height: 0 不能省 —— 否则 flex 子项不肯收缩到内容高度以下，整块面板会溢出。 */
     .app-dialog-panel {
+      display: flex;
+      flex-direction: column;
       min-width: min(560px, 92vw);
       max-width: 92vw;
       max-height: 88vh;
-      overflow: auto;
+      overflow: hidden;
       background-color: #fff;
       color: #212529;
       border-radius: .5rem;
       box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .25);
     }
     .app-dialog-header {
+      flex: 0 0 auto;
       display: flex; align-items: center; justify-content: space-between;
       padding: .75rem 1rem; border-bottom: 1px solid #dee2e6;
     }
     .app-dialog-title { margin: 0; font-size: 1.1rem; }
-    .app-dialog-body { padding: 1rem; }
+    .app-dialog-body {
+      flex: 1 1 auto;
+      min-height: 0;                 /* ← 关键：允许收缩，否则不会出现内部滚动条 */
+      overflow-y: auto;
+      overscroll-behavior: contain;  /* 滚到底不要把后面的页面一起滚 */
+      padding: 1rem;
+    }
     .app-dialog-footer {
+      flex: 0 0 auto;
       display: flex; justify-content: flex-end; gap: .5rem;
       padding: .75rem 1rem; border-top: 1px solid #dee2e6;
     }
