@@ -101,6 +101,30 @@ class ModalShellTests(TestCase):
         html = self.client.get(reverse("core:save_list")).content.decode()
         self.assertIn("dialog.app-dialog[open] { display: block; }", html)
 
+    def test_dialogs_do_not_reuse_bootstraps_modal_classes(self):
+        """⚠️ 回归 2：也**不要**复用 `.modal-dialog` / `.modal-content` 等类。
+
+        它们的背景色/边框/圆角取自 `--bs-modal-*` 变量，而那一组变量定义在 `.modal` 上
+        （我们不用那个类）→ 面板会变成「无背景、无边框、无圆角」，只剩里面的白底输入框。
+        弹窗骨架一律用本项目自己的 `app-dialog-*` 类。
+        """
+        banned = ("modal-dialog", "modal-content", "modal-header", "modal-body", "modal-footer")
+        for url in self.fab_pages():
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                markup = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
+                self.assertIn('class="app-dialog-panel"', markup)
+                for name in banned:
+                    self.assertNotIn(name, markup)
+
+    def test_panel_styling_is_self_contained(self):
+        """面板的白底/圆角/阴影由我们自己的 CSS 提供，不依赖 Bootstrap 的 modal 变量。"""
+        html = self.client.get(reverse("core:save_list")).content.decode()
+        self.assertIn(".app-dialog-panel {", html)
+        self.assertIn("background-color: #fff;", html)
+        self.assertIn(".app-dialog-header {", html)
+        self.assertIn(".app-dialog-footer {", html)
+
     def test_modal_js_uses_the_same_class_as_the_markup(self):
         """modal.js 里点遮罩关闭用的选择器必须与 `_dialog.html` 的类名一致。"""
         js = (Path(settings.BASE_DIR) / "static" / "js" / "modal.js").read_text(encoding="utf-8")

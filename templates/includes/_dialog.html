@@ -2,58 +2,57 @@
 {# 参数：dialog_id / title / action 必填；form 用于 create·update；pk 用于 update·delete； #}
 {#       is_open 服务端校验失败时传 True；prefix 增/改表单的前缀；confirm_text 删除时的提示； #}
 {#       danger 删除时把主按钮变红。 #}
-{# ⚠️ <dialog> 不用 Bootstrap 的 modal 类：.modal{display:none} 靠 Bootstrap 自己的 JS 加 .show 才显示，而 showModal() 只加 open 属性，会导致「弹窗不可见 + 整页进入模态」 #}
+{# ⚠️ 两个坑都在这里：① <dialog> 不能加 Bootstrap 的 .modal（.modal{display:none} 会让弹窗不可见 #}
+{#    但整页已进入模态）；② 也不能复用 .modal-dialog/.modal-content（它们的背景/边框/圆角取自 #}
+{#    --bs-modal-* 变量，而那些变量定义在 .modal 上，摘掉 .modal 后面板就没背景了）。 #}
+{#    所以弹窗的骨架样式全部由 base.html 里的 app-dialog-* 自己提供。 #}
 <dialog class="app-dialog" id="{{ dialog_id }}"{% if is_open %} data-open="1"{% endif %}>
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <form method="post" novalidate>
-        {% csrf_token %}
-        <input type="hidden" name="action" value="{{ action }}">
-        {% if pk %}<input type="hidden" name="pk" value="{{ pk }}">{% endif %}
-        {% if prefix %}<input type="hidden" name="prefix" value="{{ prefix }}">{% endif %}
-        {% if action == "delete" %}<input type="hidden" name="confirmed" value="yes">{% endif %}
+  <form method="post" class="app-dialog-panel" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ action }}">
+    {% if pk %}<input type="hidden" name="pk" value="{{ pk }}">{% endif %}
+    {% if prefix %}<input type="hidden" name="prefix" value="{{ prefix }}">{% endif %}
+    {% if action == "delete" %}<input type="hidden" name="confirmed" value="yes">{% endif %}
 
-        <div class="modal-header">
-          <h5 class="modal-title">{{ title }}</h5>
-          <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
-        </div>
-
-        <div class="modal-body">
-          {% if action == "delete" %}
-            <p class="mb-0">{{ confirm_text }}</p>
-          {% else %}
-            {% if form.non_field_errors %}
-            <div class="alert alert-danger">
-              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
-            </div>
-            {% endif %}
-            {% for field in form %}
-            <div class="mb-3">
-              {% if field.field.widget.input_type == "checkbox" %}
-              <div class="form-check">
-                {{ field }}
-                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              </div>
-              {% else %}
-              <label class="form-label" for="{{ field.id_for_label }}">
-                {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
-              </label>
-              {{ field }}
-              {% endif %}
-              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-            </div>
-            {% endfor %}
-          {% endif %}
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-close-dialog>取消</button>
-          <button type="submit" class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}">
-            {% if action == "delete" %}确认删除{% else %}保存{% endif %}
-          </button>
-        </div>
-      </form>
+    <div class="app-dialog-header">
+      <h5 class="app-dialog-title">{{ title }}</h5>
+      <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
     </div>
-  </div>
+
+    <div class="app-dialog-body">
+      {% if action == "delete" %}
+        <p class="mb-0">{{ confirm_text }}</p>
+      {% else %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+          {% if field.field.widget.input_type == "checkbox" %}
+          <div class="form-check">
+            {{ field }}
+            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          </div>
+          {% else %}
+          <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% endif %}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="app-dialog-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close-dialog>取消</button>
+      <button type="submit" class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}">
+        {% if action == "delete" %}确认删除{% else %}保存{% endif %}
+      </button>
+    </div>
+  </form>
 </dialog>
