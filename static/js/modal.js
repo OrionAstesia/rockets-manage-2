@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 2) 点弹窗外的空白（即 <dialog> 自身区域）关闭
-  document.querySelectorAll("dialog.modal").forEach((dialog) => {
+  document.querySelectorAll("dialog.app-dialog").forEach((dialog) => {
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
     });

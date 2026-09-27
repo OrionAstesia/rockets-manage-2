@@ -2,7 +2,8 @@
 {# 参数：dialog_id / title / action 必填；form 用于 create·update；pk 用于 update·delete； #}
 {#       is_open 服务端校验失败时传 True；prefix 增/改表单的前缀；confirm_text 删除时的提示； #}
 {#       danger 删除时把主按钮变红。 #}
-<dialog class="modal" id="{{ dialog_id }}"{% if is_open %} data-open="1"{% endif %}>
+{# ⚠️ <dialog> 不用 Bootstrap 的 modal 类：.modal{display:none} 靠 Bootstrap 自己的 JS 加 .show 才显示，而 showModal() 只加 open 属性，会导致「弹窗不可见 + 整页进入模态」 #}
+<dialog class="app-dialog" id="{{ dialog_id }}"{% if is_open %} data-open="1"{% endif %}>
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form method="post" novalidate>

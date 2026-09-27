@@ -4,6 +4,10 @@
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
 
+import re
+from pathlib import Path
+
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
@@ -72,6 +76,36 @@ class ModalShellTests(TestCase):
                 content = self.client.get(url).content.decode()
                 self.assertNotIn("+ 新增", content)
                 self.assertNotIn("点右上角", content)
+
+    def test_dialogs_do_not_borrow_bootstraps_modal_class(self):
+        """⚠️ 回归：`<dialog>` **不能**带 Bootstrap 的 `modal` 类。
+
+        Bootstrap 的 `.modal { display: none }` 是留给 div 版模态的（靠它自己的 JS 加 `.show`），
+        而原生 `showModal()` 只加 `open` 属性 —— 于是弹窗在「已进入模态」的状态下不可见：
+        表现为点按钮什么也不出现、整页点不动、只能刷新。
+        """
+        for url in self.fab_pages():
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                # 只看标记：<style> 里的注释里可能出现字面量 "<dialog>"，会干扰这条断言
+                markup = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
+                tags = re.findall(r"<dialog[^>]*>", markup)
+                self.assertTrue(tags, "页面里应该至少有一个 dialog 元素")
+                for tag in tags:
+                    classes = re.search(r'class="([^"]*)"', tag)
+                    self.assertIsNotNone(classes, tag)
+                    self.assertEqual(classes.group(1).strip(), "app-dialog")
+
+    def test_base_css_forces_the_open_dialog_visible(self):
+        """base.html 的样式里要显式写死打开状态的 display，别指望某个库替我们显示。"""
+        html = self.client.get(reverse("core:save_list")).content.decode()
+        self.assertIn("dialog.app-dialog[open] { display: block; }", html)
+
+    def test_modal_js_uses_the_same_class_as_the_markup(self):
+        """modal.js 里点遮罩关闭用的选择器必须与 `_dialog.html` 的类名一致。"""
+        js = (Path(settings.BASE_DIR) / "static" / "js" / "modal.js").read_text(encoding="utf-8")
+        self.assertIn("dialog.app-dialog", js)
+        self.assertNotIn("dialog.modal", js)
 
 
 class EmptyStateWordingTests(TestCase):
