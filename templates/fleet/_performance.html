@@ -16,7 +16,7 @@
       {% for error in field.errors %}<div class="text-danger mt-2 small">{{ field.label }} · {{ error }}</div>{% endfor %}
     {% endfor %}
     {% if performance %}
-      <div class="row row-cols-2 row-cols-xl-4 g-3 my-2 py-2 bg-body-tertiary rounded mx-0">
+      <div class="performance-metrics row row-cols-2 row-cols-xl-4 g-3 my-2 py-2 bg-body-tertiary rounded mx-0">
         <div class="mt-1">
           <div class="text-secondary small">起飞质量 · t</div>
           <div class="fs-4 fw-semibold">{{ launch_mass|floatformat:2|default:"—" }}</div>

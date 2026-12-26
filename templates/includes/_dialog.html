@@ -4,8 +4,8 @@
 {#       danger 删除时把主按钮变红。 #}
 {# ⚠️ 两个坑都在这里：① <dialog> 不能加 Bootstrap 的 .modal（.modal{display:none} 会让弹窗不可见 #}
 {#    但整页已进入模态）；② 也不能复用 .modal-dialog/.modal-content（它们的背景/边框/圆角取自 #}
-{#    --bs-modal-* 变量，而那些变量定义在 .modal 上，摘掉 .modal 后面板就没背景了）。 #}
-{#    所以弹窗的骨架样式全部由 base.html 里的 app-dialog-* 自己提供。 #}
+{#    --tblr-modal-* 变量，而那些变量定义在 .modal 上，摘掉 .modal 后面板就没背景了）。 #}
+{#    所以弹窗的骨架样式全部由 static/css/app.css 里的 app-dialog-* 自己提供。 #}
 <dialog class="app-dialog" id="{{ dialog_id }}"{% if is_open %} data-open="1"{% endif %}>
   <form method="post" class="app-dialog-panel" novalidate>
     {% csrf_token %}

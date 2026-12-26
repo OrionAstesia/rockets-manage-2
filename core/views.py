@@ -290,7 +290,7 @@ class SaveListView(DialogCrudMixin, TemplateView):
             .order_by("-total", "craft_type")
         )
         counts = [
-            {"label": labels.get(row["craft_type"], row["craft_type"]), "total": row["total"]}
+            {**row, "label": labels.get(row["craft_type"], row["craft_type"])}
             for row in rows
         ]
         return {"rows": counts, "total": sum(row["total"] for row in counts)}

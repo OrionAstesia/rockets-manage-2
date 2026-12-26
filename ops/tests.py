@@ -338,7 +338,7 @@ class SaveListPagesTests(TestCase):
         content = self.client.get(
             reverse("ops:save_rockets", args=[self.save_a.pk])
         ).content.decode()
-        subnav = content[content.index('class="bg-white border-bottom"'):content.index("<main")]
+        subnav = content[content.index('class="app-subnav border-bottom"'):content.index("<main")]
         self.assertIn(f'href="/saves/{self.save_a.pk}/"', subnav)
         slugs = ("rockets", "payloads", "sites")
         for slug in slugs:

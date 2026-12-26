@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load icons %}
 
 {% block title %}存档 · KSP 存档管理器{% endblock %}
 
@@ -7,7 +8,7 @@
 
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle">
-    <thead class="table-light">
+    <thead>
       <tr>
         <th>名称</th>
         <th>模式</th>
@@ -46,7 +47,9 @@
       <div class="card-body">
         <p class="mb-2">共 <strong>{{ spacecraft_counts.total }}</strong> 台在役</p>
         <p class="mb-0">
-          {% for row in spacecraft_counts.rows %}{{ row.label }} {{ row.total }}{% if not forloop.last %} · {% endif %}{% empty %}<span class="text-muted">没有在役航天器</span>{% endfor %}
+          {% for row in spacecraft_counts.rows %}
+            <span class="text-nowrap me-2"><span class="type-icon">{% icon "craft" row.craft_type %}</span> {{ row.label }} {{ row.total }}</span>
+          {% empty %}<span class="text-muted">没有在役航天器</span>{% endfor %}
         </p>
       </div>
     </div>
@@ -56,7 +59,7 @@
     <h2 class="h5">近期发射</h2>
     <div class="table-responsive">
       <table class="table table-sm table-striped align-middle">
-        <thead class="table-light">
+        <thead>
           <tr>
             <th>任务名称</th>
             <th>状态</th>

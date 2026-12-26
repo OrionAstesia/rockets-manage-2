@@ -1,157 +1,50 @@
-{% load static %}
+{% load static icons %}
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}KSP 存档管理器{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    body { min-height: 100vh; }
-    .app-sidebar { width: 13rem; flex: 0 0 13rem; }
-    .min-vw-0 { min-width: 0; } /* 宽表格只在表格容器内滚动 */
-    @media (min-width: 768px) {
-      .app-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-    }
-    /* 悬浮「+」会盖住表格最后一行，给内容区留出空间（文档 13 §2.6） */
-    .app-main { padding-bottom: 5.5rem; }
-    .app-main article[id^="flight-"]:target {
-      scroll-margin-top: 1rem;
-      background-color: var(--bs-primary-bg-subtle, #cfe2ff);
-      box-shadow: inset 4px 0 var(--bs-primary, #0d6efd);
-    }
-
-    /* 原生 dialog 元素自带遮罩与居中，但弹窗骨架的样式**全部由我们自己提供**：
-       ① 不能给它加 Bootstrap 的 .modal 类 —— .modal{display:none} 是留给 div 版模态的
-          （靠 Bootstrap 自己的 JS 加 .show），而原生 showModal() 只加 open 属性，结果是
-          「弹窗不可见但整页已进入模态」（点不动、只能刷新）；
-       ② 也不能复用 .modal-dialog/.modal-content —— 它们的背景色/边框/圆角取自 --bs-modal-*
-          变量，而那一组变量定义在 .modal 上，摘掉 .modal 之后面板会变成无背景、无边框。 */
-    dialog.app-dialog { border: none; padding: 0; background: transparent; max-width: 100vw; }
-    dialog.app-dialog[open] { display: block; }
-    dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
-    /* 面板是竖向 flex：头与脚固定高度（flex: 0 0 auto），中间 body 占满剩余并自己滚动。
-       body 上的 min-height: 0 不能省 —— 否则 flex 子项不肯收缩到内容高度以下，整块面板会溢出。 */
-    .app-dialog-panel {
-      display: flex;
-      flex-direction: column;
-      min-width: min(560px, 92vw);
-      max-width: 92vw;
-      max-height: 88vh;
-      overflow: hidden;
-      background-color: #fff;
-      color: #212529;
-      border-radius: .5rem;
-      box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .25);
-    }
-    .app-dialog-header {
-      flex: 0 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: .75rem 1rem; border-bottom: 1px solid #dee2e6;
-    }
-    .app-dialog-title { margin: 0; font-size: 1.1rem; }
-    .app-dialog-body {
-      flex: 1 1 auto;
-      min-height: 0;                 /* ← 关键：允许收缩，否则不会出现内部滚动条 */
-      overflow-y: auto;
-      overscroll-behavior: contain;  /* 滚到底不要把后面的页面一起滚 */
-      padding: 1rem;
-    }
-    .app-dialog-footer {
-      flex: 0 0 auto;
-      display: flex; justify-content: flex-end; gap: .5rem;
-      padding: .75rem 1rem; border-top: 1px solid #dee2e6;
-    }
-
-    /* ── 提示条（toast）：视口上方居中，从上方滑入 / 向上滑出 ─────────────
-       颜色按 Django 的 message tag 取（success / error / warning / info），
-       不再用 Bootstrap 的 alert 类（旧代码里 error 会渲染成不存在的 alert-error）。 */
-    .app-toast-zone {
-      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
-      z-index: 1040;                      /* 高于内容与右下角 FAB(1030)；原生 dialog 在最顶层 */
-      display: flex; flex-direction: column; align-items: center; gap: .5rem;
-      width: max-content; max-width: min(560px, 92vw);
-      pointer-events: none;               /* 容器不挡点击，条目自己恢复 */
-    }
-    .app-toast {
-      pointer-events: auto;
-      display: flex; align-items: center; gap: .75rem;
-      padding: .6rem .75rem .6rem 1rem;
-      background: #fff; color: #212529;
-      border-radius: .5rem; border-left: 4px solid #6c757d;
-      box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .18);
-      animation: app-toast-in .25s ease-out both;
-    }
-    .app-toast--success { border-left-color: #198754; }
-    .app-toast--error   { border-left-color: #dc3545; }
-    .app-toast--warning { border-left-color: #ffc107; }
-    .app-toast--leaving { animation: app-toast-out .3s ease-in both; }
-    @keyframes app-toast-in {
-      from { opacity: 0; transform: translateY(-1.5rem); }
-      to   { opacity: 1; transform: none; }
-    }
-    @keyframes app-toast-out {
-      from { opacity: 1; transform: none; }
-      to   { opacity: 0; transform: translateY(-1.5rem); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .app-toast, .app-toast--leaving { animation: none; }
-    }
-
-    /* 右下角悬浮新增按钮（文档 13 §2.2） */
-    .app-fab {
-      position: fixed;
-      right: 1.5rem;
-      bottom: 1.5rem;
-      z-index: 1030;
-      width: 3.5rem;
-      height: 3.5rem;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .3);
-    }
-    .app-fab-plus {
-      font-size: 1.75rem;
-      line-height: 1;
-      transform: translateY(-1px);
-    }
-  </style>
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'vendor/tabler-core/tabler.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body class="bg-body-tertiary">
+<body>
 <div class="d-flex flex-column flex-md-row">
 
   {# ── 左侧主导航：三大模块（文档 11 §3.1） ───────────── #}
-  <aside class="app-sidebar bg-dark text-white d-flex flex-column">
+  <aside class="app-sidebar d-flex flex-column">
     {# 应用名 → 主页（主页暂空，也不在下方导航里，只能从这里进） #}
-    <a class="px-3 py-3 text-white text-decoration-none fw-semibold border-bottom border-secondary"
-       href="{% url 'core:home' %}">KSP 存档管理器</a>
-    <ul class="nav nav-pills flex-column p-2 gap-1">
+    <a class="app-brand text-decoration-none border-bottom"
+       href="{% url 'core:home' %}">{% icon "brand" %} KSP 存档管理器</a>
+    <ul class="nav nav-pills flex-md-column p-2 gap-1">
       {# 当前模块高亮靠 URL 的 url_name / namespace 判断，不必给每个视图传上下文；「存档」用排除法 #}
       {# ⚠️ 将来新增第四个模块必须回来补 url_name 条件（文档 11 §3.1） #}
       <li class="nav-item">
-        <a class="nav-link text-white {% if request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'schedule' and request.resolver_match.namespace != 'parts' %}active{% endif %}"
-           href="{% url 'core:save_list' %}">存档</a>
+        <a class="nav-link {% if request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'schedule' and request.resolver_match.namespace != 'parts' %}active{% endif %}"
+           href="{% url 'core:save_list' %}">{% icon "saves" %} 存档</a>
       </li>
       <li class="nav-item">
-        <a class="nav-link text-white {% if request.resolver_match.namespace == 'parts' %}active{% endif %}"
-           href="{% url 'parts:engine_list' %}">参考数据</a>
+        <a class="nav-link {% if request.resolver_match.namespace == 'parts' %}active{% endif %}"
+           href="{% url 'parts:engine_list' %}">{% icon "reference" %} 参考数据</a>
       </li>
       <li class="nav-item">
-        <a class="nav-link text-white {% if request.resolver_match.url_name == 'schedule' %}active{% endif %}"
-           href="{% url 'ops:schedule' %}">发射日程</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'schedule' %}active{% endif %}"
+           href="{% url 'ops:schedule' %}">{% icon "schedule" %} 发射日程</a>
       </li>
     </ul>
-    <div class="mt-auto px-3 py-3 small text-secondary border-top border-secondary">
-      Django 5.2 + SQLite<br>个人自用 · 数据存于本地
+    <div class="app-theme mt-auto p-2">
+      <button type="button" id="theme-toggle" hidden>
+        <span class="when-dark">{% icon "light" %} 切换至浅色</span>
+        <span class="when-light">{% icon "dark" %} 切换至深色</span>
+      </button>
     </div>
   </aside>
 
   {# ── 右侧内容区 ─────────────────────────────────────── #}
   <div class="flex-grow-1 min-vw-0">
     {% block subnav %}{% endblock %}
-    <main class="container-fluid px-4 py-4 app-main">
+    <main class="container-fluid px-3 px-md-4 pt-4 app-main">
       {% block content %}{% endblock %}
     </main>
   </div>
@@ -174,7 +67,7 @@
 {% block fab %}
 <button type="button" class="btn btn-primary rounded-circle app-fab"
         data-open-dialog="dlg-new" aria-label="新增" title="新增">
-  <span class="app-fab-plus">+</span>
+  {% icon "add" as add_icon %}{{ add_icon|default:"+" }}
 </button>
 {% endblock %}
 

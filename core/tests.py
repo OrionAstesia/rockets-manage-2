@@ -170,7 +170,10 @@ class SaveListPageTests(TestCase):
         counts = response.context["spacecraft_counts"]
         self.assertEqual(counts["total"], 3)          # 退役的探测车不计入
         self.assertEqual(
-            counts["rows"], [{"label": "空间站", "total": 2}, {"label": "探测器", "total": 1}]
+            counts["rows"], [
+                {"craft_type": "STATION", "label": "空间站", "total": 2},
+                {"craft_type": "PROBE", "label": "探测器", "total": 1},
+            ]
         )
         self.assertContains(response, "空间站 2")
         self.assertContains(response, "探测器 1")

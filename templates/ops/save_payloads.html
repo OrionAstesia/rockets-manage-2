@@ -1,4 +1,5 @@
 {% extends "ops/save_base.html" %}
+{% load icons %}
 
 {% block title %}{{ save.name }} · 载荷{% endblock %}
 
@@ -11,7 +12,7 @@
 <p class="text-muted small">共 {{ payloads|length }} 个载荷</p>
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle">
-    <thead class="table-light">
+    <thead>
       <tr>
         <th>名称</th><th>类型</th>
         <th class="text-end">质量 (t)</th>
@@ -23,7 +24,7 @@
       {% for row in rows %}
       <tr>
         <td>{{ row.obj.name }}</td>
-        <td>{{ row.obj.get_payload_type_display }}</td>
+        <td class="text-nowrap"><span class="type-icon">{% icon "payload" row.obj.payload_type %}</span> {{ row.obj.get_payload_type_display }}</td>
         <td class="text-end">{{ row.obj.mass }}</td>
         <td class="text-end">{{ row.obj.crew_capacity }}</td>
         <td class="text-end text-nowrap">

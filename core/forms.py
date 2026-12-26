@@ -10,7 +10,7 @@ from ops.models import Save
 
 
 class BaseModelForm(forms.ModelForm):
-    """所有 ModelForm 的共同基类：日期用 `type=date`，控件套上 Bootstrap 类。"""
+    """所有 ModelForm 的共同基类，日期用 `type=date`，控件使用 Tabler 兼容的表单类。"""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

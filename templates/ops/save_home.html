@@ -1,4 +1,5 @@
 {% extends "ops/save_base.html" %}
+{% load icons %}
 {% block title %}{{ save.name }} · 存档主页{% endblock %}
 {% block fab %}{% endblock %}
 {% block content %}
@@ -7,7 +8,7 @@
 <div class="row g-4">
   <section class="col-12 col-lg-7">
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-      <h2 class="h5 mb-0">发射日志 <span class="small text-secondary">{{ flights|length }}</span></h2>
+      <h2 class="h5 mb-0">{% icon "flights" %} 发射日志 <span class="small text-secondary">{{ flights|length }}</span></h2>
       <div>
         {% if ready %}
           <a class="btn btn-sm btn-outline-primary" href="?action=create&amp;entity=flight">新增日志</a>
@@ -22,7 +23,7 @@
       {% for flight in flights %}
       <article class="list-group-item p-3" id="flight-{{ flight.pk }}">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <span class="badge text-bg-{% if flight.pending %}primary{% elif flight.state == 'FAILED' %}danger{% elif flight.state == 'LAUNCHED' %}success{% else %}secondary{% endif %}">{{ flight.get_state_display }}</span>
+          <span class="badge state-{% if flight.pending %}primary{% elif flight.state == 'FAILED' %}danger{% elif flight.state == 'LAUNCHED' %}success{% else %}secondary{% endif %}">{{ flight.get_state_display }}</span>
           <strong class="text-break">{{ flight.name }}</strong>
           <span class="ms-auto small text-secondary">
             {% if flight.planned_date or not flight.actual_date %}计划 {{ flight.planned_date|default_if_none:"未定" }}{% endif %}
@@ -56,14 +57,15 @@
   </section>
   <section class="col-12 col-lg-5">
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-      <h2 class="h5 mb-0">航天器 <span class="small text-secondary">{{ spacecraft|length }}</span></h2>
+      <h2 class="h5 mb-0">{% icon "spacecraft" %} 航天器 <span class="small text-secondary">{{ spacecraft|length }}</span></h2>
       <a class="btn btn-sm btn-primary" href="?action=create&amp;entity=spacecraft">新增航天器</a>
     </div>
     <div class="list-group">
       {% for craft in spacecraft %}
       <article class="list-group-item p-3" id="spacecraft-{{ craft.pk }}">
+        <span class="craft-icon">{% icon "craft" craft.craft_type %}</span>
         <strong class="text-break">{{ craft.name }}</strong>
-        <span class="badge text-bg-{% if craft.is_active %}success{% else %}secondary{% endif %}">{{ craft.is_active|yesno:"在役,已退役" }}</span>
+        <span class="badge state-{% if craft.is_active %}success{% else %}secondary{% endif %}">{{ craft.is_active|yesno:"在役,已退役" }}</span>
         <div class="small text-secondary mt-2">{{ craft.get_craft_type_display }} · {{ craft.body }} · {{ craft.get_situation_display }}</div>
         <div class="small text-secondary">轨道周期 {{ craft.period }}</div>
         {% if craft.source_flight_id and craft.source_flight.program_id == save.pk %}

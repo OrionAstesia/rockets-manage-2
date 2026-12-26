@@ -49,14 +49,14 @@
 | 数据库 | **SQLite**（单文件 `db.sqlite3`，可直接拷贝备份） |
 | Python | **3.10**，conda 环境名 **`rocket`** |
 | 其他依赖 | **无**（不用 numpy、不用 DRF、不用 JS 库） |
-| 前端 | Django 模板 + Bootstrap 5（CDN） + 原生 JS（弹窗、提示条及性能参数变更提示） |
+| 前端 | Django 模板 + 本地 Tabler UI 1.8.6、Tabler Icons 3.62.0、自绘 SVG + 原生 JS |
 | 测试 | `manage.py test` |
 
 ---
 
 ## 仓库当前状态
 
-✅ **功能与界面改造都已完成，可以跑了。**
+**[Spec 15](docs/spec/15-UI设计与视觉重构.md) 第一阶段已完成。** 前台默认深色。桌面端在左侧栏底部、窄屏在页面右上角切换深浅主题。选择保存在当前浏览器中。样式、图标和字体全部随项目提供，无需联网或前端构建。存档列表与存档主页已使用 7 类航天器图标，载荷列表复用同义图标。
 
 ```
 manage.py
@@ -68,6 +68,11 @@ fleet/                   火箭、级、载荷与性能模拟，design.py 负责
 spaceflight/             Site / Spacecraft 模型与表单（没有自己的 URL，页面在 ops 里）
 ops/                     Save / FlightLog + 存档主页、三个独立列表和发射日程
 services/orbital.py      周期 / 拱点 / 高度 / 逐级 Δv / 起飞推重比
+core/templatetags/icons.py   业务名称、航天器与载荷类型到本地 SVG 的映射
+static/vendor/           Tabler 样式、通用图标、Inter 和 JetBrains Mono 字体及许可
+static/icons/space/      手绘航天器分类与追踪站扩展图标
+static/css/app.css       深浅色板、字体、页面与弹窗样式
+static/js/theme.js       首屏主题选择与本地偏好
 static/js/performance.js 模拟参数改变时提示重新计算
 static/js/modal.js       开关弹窗、点遮罩关闭、失败后自动重开、提示条到时滑出
 templates/

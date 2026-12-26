@@ -1,5 +1,5 @@
-"""界面外壳测试：弹窗与悬浮按钮的取舍、旧入口清理、空状态文案
-（文档 12 第 8.2 节 + 文档 13 第 5 节）。
+"""界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
+（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -8,22 +8,70 @@ import re
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Body
-from fleet.models import Rocket, RocketStage
+from core.templatetags.icons import CRAFT_ICONS, ICONS, PAYLOAD_ICONS, icon
+from fleet.models import PayloadType, Rocket, RocketStage
 from ops.models import Save
-from spaceflight.models import Site
+from spaceflight.models import CraftType, Site, Spacecraft
 
 
-def css_block(html, selector):
-    """取出内联样式里某个选择器的声明块（用来断言关键声明在位）。
+def app_css():
+    return Path(finders.find("css/app.css")).read_text(encoding="utf-8")
+
+
+def css_block(css, selector):
+    """取出项目样式里某个选择器的声明块（用来断言关键声明在位）。
 
     只看「有没有这几条声明」，不比较整块 CSS 的写法，所以调整顺序/缩进/换行都不会误报。
     """
-    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", html)
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
     return match.group(1) if match else ""
+
+
+class ThemeTests(TestCase):
+    def test_dark_default_and_local_assets(self):
+        html = self.client.get(reverse("core:save_list")).content.decode()
+        self.assertIn('data-bs-theme="dark"', html)
+        self.assertIn('id="theme-toggle"', html)
+        self.assertNotRegex(html, r'(?:src|href)="(?:https?:)?//')
+        styles = ["vendor/tabler-core/tabler.min.css", "css/app.css"]
+        self.assertLess(html.index("js/theme.js"), html.index(styles[0]))
+        self.assertLess(html.index(styles[0]), html.index(styles[1]))
+        for asset in ["js/theme.js", *styles]:
+            self.assertTrue(finders.find(asset), asset)
+        fonts = re.findall(r'url\("\.\./(vendor/[^"]+\.woff2)"\)', app_css())
+        self.assertEqual(len(fonts), 2)
+        for font in fonts:
+            self.assertEqual(Path(finders.find(font)).read_bytes()[:4], b"wOF2")
+
+    def test_icons_are_local_and_complete(self):
+        self.assertEqual(set(CRAFT_ICONS), set(CraftType.values))
+        self.assertEqual(set(PAYLOAD_ICONS), set(PayloadType.values))
+        for path in {*ICONS.values(), *CRAFT_ICONS.values(), *PAYLOAD_ICONS.values()}:
+            with self.subTest(path=path):
+                svg = path.read_text(encoding="utf-8")
+                self.assertIn('viewBox="0 0 24 24"', svg)
+                self.assertIn('stroke="currentColor"', svg)
+                self.assertNotRegex(svg, r"<script|<foreignObject|\son\w+=|href=")
+
+    def test_craft_icons_keep_labels_and_fall_back_for_unknown_types(self):
+        save = Save.objects.create(name="类型测试")
+        body = Body.objects.create(name="Kerbin", mu=3.5316e12, radius=600000)
+        for kind in CraftType:
+            Spacecraft.objects.create(name=kind.value, craft_type=kind, program=save, body=body)
+        html = self.client.get(reverse("ops:save_home", args=[save.pk])).content.decode()
+        for kind in CraftType:
+            svg = icon("craft", kind)
+            self.assertIn('aria-hidden="true"', svg)
+            self.assertIn(svg, html)
+            self.assertIn(kind.label, html)
+        self.assertEqual(icon("craft", "../../file"), icon("spacecraft"))
+        self.assertEqual(icon("payload", "UNKNOWN"), icon("payloads"))
+        self.assertEqual(icon("../file"), "")
 
 
 class ModalShellTests(TestCase):
@@ -67,11 +115,7 @@ class ModalShellTests(TestCase):
         self.assertContains(self.client.get(reverse("core:save_list")), 'aria-label="新增"')
 
     def test_fab_is_absent_where_there_is_nothing_to_add(self):
-        """主页、发射日程、天体页（只读）：没有「新增」语义，右下角不放按钮。
-
-        注意不能拿 `app-fab` 当判据 —— 那个类名也出现在 base.html 的 <style> 里，
-        永远能匹配到。这里用按钮自身才有的 `data-open-dialog="dlg-new"`。
-        """
+        """主页、发射日程、天体页（只读）没有「新增」语义，右下角不放按钮。"""
         for url in (reverse("core:home"), reverse("ops:schedule"), reverse("parts:body_list")):
             with self.subTest(url=url):
                 self.assertNotContains(self.client.get(url), 'data-open-dialog="dlg-new"')
@@ -94,9 +138,7 @@ class ModalShellTests(TestCase):
         for url in self.fab_pages():
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                # 只看标记：<style> 里的注释里可能出现字面量 "<dialog>"，会干扰这条断言
-                markup = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
-                tags = re.findall(r"<dialog[^>]*>", markup)
+                tags = re.findall(r"<dialog[^>]*>", html)
                 self.assertTrue(tags, "页面里应该至少有一个 dialog 元素")
                 for tag in tags:
                     classes = re.search(r'class="([^"]*)"', tag)
@@ -104,14 +146,14 @@ class ModalShellTests(TestCase):
                     self.assertEqual(classes.group(1).strip(), "app-dialog")
 
     def test_base_css_forces_the_open_dialog_visible(self):
-        """base.html 的样式里要显式写死打开状态的 display，别指望某个库替我们显示。"""
-        html = self.client.get(reverse("core:save_list")).content.decode()
-        self.assertIn("dialog.app-dialog[open] { display: block; }", html)
+        """项目样式里要显式写死打开状态的 display，别指望某个库替我们显示。"""
+        css = app_css()
+        self.assertIn("dialog.app-dialog[open] { display: block; }", css)
 
     def test_dialogs_do_not_reuse_bootstraps_modal_classes(self):
         """⚠️ 回归 2：也**不要**复用 `.modal-dialog` / `.modal-content` 等类。
 
-        它们的背景色/边框/圆角取自 `--bs-modal-*` 变量，而那一组变量定义在 `.modal` 上
+        它们的背景色/边框/圆角取自 `--tblr-modal-*` 变量，而那一组变量定义在 `.modal` 上
         （我们不用那个类）→ 面板会变成「无背景、无边框、无圆角」，只剩里面的白底输入框。
         弹窗骨架一律用本项目自己的 `app-dialog-*` 类。
         """
@@ -119,31 +161,30 @@ class ModalShellTests(TestCase):
         for url in self.fab_pages():
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                markup = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
-                self.assertIn('class="app-dialog-panel"', markup)
+                self.assertIn('class="app-dialog-panel"', html)
                 for name in banned:
-                    self.assertNotIn(name, markup)
+                    self.assertNotIn(name, html)
 
     def test_panel_styling_is_self_contained(self):
-        """面板的白底/圆角/阴影由我们自己的 CSS 提供，不依赖 Bootstrap 的 modal 变量。"""
-        html = self.client.get(reverse("core:save_list")).content.decode()
-        self.assertIn(".app-dialog-panel {", html)
-        self.assertIn("background-color: #fff;", html)
-        self.assertIn(".app-dialog-header {", html)
-        self.assertIn(".app-dialog-footer {", html)
+        """面板的主题背景/圆角/阴影由我们自己的 CSS 提供，不依赖 Bootstrap 的 modal 变量。"""
+        css = app_css()
+        self.assertIn(".app-dialog-panel {", css)
+        self.assertIn("background-color: var(--tblr-bg-surface)", css_block(css, ".app-dialog-panel"))
+        self.assertIn(".app-dialog-header {", css)
+        self.assertIn(".app-dialog-footer {", css)
 
     def test_header_and_footer_stay_fixed_while_body_scrolls(self):
         """面板竖排：头/脚固定高度，只有中间 body 滚动（body 必须 min-height:0 才会出现内部滚动条）。"""
-        html = self.client.get(reverse("core:save_list")).content.decode()
-        panel = css_block(html, ".app-dialog-panel")
+        css = app_css()
+        panel = css_block(css, ".app-dialog-panel")
         self.assertIn("display: flex", panel)
         self.assertIn("flex-direction: column", panel)
         self.assertIn("overflow: hidden", panel)
         self.assertIn("max-height:", panel)
         for selector in (".app-dialog-header", ".app-dialog-footer"):
             with self.subTest(selector=selector):
-                self.assertIn("flex: 0 0 auto", css_block(html, selector))
-        body = css_block(html, ".app-dialog-body")
+                self.assertIn("flex: 0 0 auto", css_block(css, selector))
+        body = css_block(css, ".app-dialog-body")
         self.assertIn("flex: 1 1 auto", body)
         self.assertIn("min-height: 0", body)
         self.assertIn("overflow-y: auto", body)
@@ -237,15 +278,15 @@ class ToastTests(TestCase):
 
     def test_toast_css_and_js_contract(self):
         """定位（上方居中）、两个 keyframes、reduced-motion 兜底、JS 的滑出钩子都在位。"""
-        html = self.client.get(self.url).content.decode()
-        zone = css_block(html, ".app-toast-zone")
+        css = app_css()
+        zone = css_block(css, ".app-toast-zone")
         for expected in ("position: fixed", "top: 1rem", "left: 50%",
                          "translateX(-50%)", "z-index: 1040"):
             self.assertIn(expected, zone)
-        self.assertIn("@keyframes app-toast-in", html)
-        self.assertIn("@keyframes app-toast-out", html)
-        self.assertIn("prefers-reduced-motion", html)
-        self.assertIn("app-toast-out", css_block(html, ".app-toast--leaving"))
+        self.assertIn("@keyframes app-toast-in", css)
+        self.assertIn("@keyframes app-toast-out", css)
+        self.assertIn("prefers-reduced-motion", css)
+        self.assertIn("app-toast-out", css_block(css, ".app-toast--leaving"))
 
         js = (Path(settings.BASE_DIR) / "static" / "js" / "modal.js").read_text(encoding="utf-8")
         self.assertIn("[data-toast]", js)

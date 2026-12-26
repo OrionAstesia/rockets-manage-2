@@ -204,7 +204,7 @@ class ReferenceListPagesTests(TestCase):
     def test_reference_subnav_exists_and_highlights_current_page(self):
         """文档 11 §7.2：二级导航四项齐全，当前页高亮，其他项不高亮。"""
         content = self.client.get(reverse("parts:engine_list")).content.decode()
-        subnav = content[content.index('class="bg-white border-bottom"'):content.index("<main")]
+        subnav = content[content.index('class="app-subnav border-bottom"'):content.index("<main")]
         for slug in ("engines", "fueltanks", "instruments", "bodies"):
             with self.subTest(slug=slug):
                 self.assertIn(f'href="/reference/{slug}/"', subnav)
