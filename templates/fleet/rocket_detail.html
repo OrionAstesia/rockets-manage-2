@@ -1,15 +1,11 @@
-{% extends "base.html" %}
+{% extends "ops/save_base.html" %}
 {% load static %}
 
-{% block title %}{{ rocket.name }} · 火箭详情{% endblock %}
+{% block title %}{{ rocket.name }} · 火箭详情 · {{ save.name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
-  <div>
-    <h1 class="h4 mb-1">{{ rocket.name }}</h1>
-    <a class="small" href="{% url 'ops:save_home' rocket.program_id %}">{{ rocket.program }}</a>
-    <span class="text-secondary small"> / {{ stage_rows|length }} 级</span>
-  </div>
+  <span class="text-secondary small">共 {{ stage_rows|length }} 级</span>
   <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">复制火箭</button>
 </div>
 

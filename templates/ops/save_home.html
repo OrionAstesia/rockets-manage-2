@@ -3,7 +3,6 @@
 {% block title %}{{ save.name }} · 存档主页{% endblock %}
 {% block fab %}{% endblock %}
 {% block content %}
-<h1 class="h4">{{ save.name }}</h1>
 <p class="text-secondary small">{{ save.get_game_mode_display }} · 开始日期 {{ save.start_date|default_if_none:"未设置" }}</p>
 <div class="row g-4">
   <section class="col-12 col-lg-7">

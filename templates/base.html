@@ -1,4 +1,5 @@
-{% load static icons %}
+{% load static icons navigation %}
+{% navigation as nav %}
 <!DOCTYPE html>
 <html lang="zh-CN" data-bs-theme="dark">
 <head>
@@ -6,49 +7,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}KSP 存档管理器{% endblock %}</title>
   <script src="{% static 'js/theme.js' %}"></script>
+  <script src="{% static 'js/navigation.js' %}"></script>
   <link rel="stylesheet" href="{% static 'vendor/tabler-core/tabler.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
-<div class="d-flex flex-column flex-md-row">
+<div class="app-layout">
+  <dialog id="nav-drawer" aria-label="导航菜单"></dialog>
+  {% include "includes/_sidebar.html" %}
 
-  {# ── 左侧主导航：三大模块（文档 11 §3.1） ───────────── #}
-  <aside class="app-sidebar d-flex flex-column">
-    {# 应用名 → 主页（主页暂空，也不在下方导航里，只能从这里进） #}
-    <a class="app-brand text-decoration-none border-bottom"
-       href="{% url 'core:home' %}">{% icon "brand" %} KSP 存档管理器</a>
-    <ul class="nav nav-pills flex-md-column p-2 gap-1">
-      {# 当前模块高亮靠 URL 的 url_name / namespace 判断，不必给每个视图传上下文；「存档」用排除法 #}
-      {# ⚠️ 将来新增第四个模块必须回来补 url_name 条件（文档 11 §3.1） #}
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'schedule' and request.resolver_match.namespace != 'parts' %}active{% endif %}"
-           href="{% url 'core:save_list' %}">{% icon "saves" %} 存档</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.namespace == 'parts' %}active{% endif %}"
-           href="{% url 'parts:engine_list' %}">{% icon "reference" %} 参考数据</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name == 'schedule' %}active{% endif %}"
-           href="{% url 'ops:schedule' %}">{% icon "schedule" %} 发射日程</a>
-      </li>
-    </ul>
-    <div class="app-theme mt-auto p-2">
-      <button type="button" id="theme-toggle" hidden>
-        <span class="when-dark">{% icon "light" %} 切换至浅色</span>
-        <span class="when-light">{% icon "dark" %} 切换至深色</span>
-      </button>
-    </div>
-  </aside>
-
-  {# ── 右侧内容区 ─────────────────────────────────────── #}
   <div class="flex-grow-1 min-vw-0">
+    {% include "includes/_topbar.html" %}
     {% block subnav %}{% endblock %}
-    <main class="container-fluid px-3 px-md-4 pt-4 app-main">
+    <main class="container-fluid px-3 px-md-4 pt-4 app-main" aria-labelledby="page-heading">
       {% block content %}{% endblock %}
     </main>
   </div>
-
 </div>
 
 {# ── 提示条（toast）：固定在上方居中，从上方滑入/滑出 ── #}

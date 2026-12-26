@@ -1,0 +1,21 @@
+{% load icons %}
+<header class="app-topbar">
+  <button type="button" class="nav-control" id="drawer-open" aria-label="打开导航"
+          aria-haspopup="dialog" aria-controls="nav-drawer" aria-expanded="false">
+    {% icon "open_menu" %}
+  </button>
+  <nav class="app-breadcrumb" aria-label="面包屑">
+    {% if nav.parents %}
+      <div class="app-trail">
+        {% for label, url in nav.parents %}
+          <a href="{{ url }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <h1 class="h4 mb-0" id="page-heading" aria-current="page">{{ nav.title }}</h1>
+  </nav>
+  <button type="button" class="nav-control" id="theme-toggle" hidden>
+    <span class="when-dark">{% icon "light" %}<span>切换至浅色</span></span>
+    <span class="when-light">{% icon "dark" %}<span>切换至深色</span></span>
+  </button>
+</header>

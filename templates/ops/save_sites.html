@@ -3,12 +3,7 @@
 {% block title %}{{ save.name }} · 发射场{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-  <h1 class="h4 mb-0">{{ save.name }}</h1>
-  <div class="text-muted small">{{ save.get_game_mode_display }} · 开始日期 {{ save.start_date|default_if_none:"—" }}</div>
-</div>
-
-<p class="text-muted small">共 {{ sites|length }} 个发射场</p>
+<p class="text-muted small">{{ save.get_game_mode_display }} · 开始日期 {{ save.start_date|default_if_none:"—" }} · 共 {{ sites|length }} 个发射场</p>
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle">
     <thead>

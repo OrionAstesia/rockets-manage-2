@@ -1,0 +1,9 @@
+{% load icons %}
+<nav class="app-subnav border-bottom" aria-label="{{ label }}">
+  {% for link in nav.tabs %}
+    <a class="nav-link{% if link.active %} active{% endif %}" href="{{ link.url }}"
+       {% if link.active %}aria-current="{% if link.current %}page{% else %}location{% endif %}"{% endif %}>
+      {% icon link.icon %} {{ link.label }}
+    </a>
+  {% endfor %}
+</nav>

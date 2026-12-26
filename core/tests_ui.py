@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1）。
+（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1、UI-2）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -41,7 +41,8 @@ class ThemeTests(TestCase):
         styles = ["vendor/tabler-core/tabler.min.css", "css/app.css"]
         self.assertLess(html.index("js/theme.js"), html.index(styles[0]))
         self.assertLess(html.index(styles[0]), html.index(styles[1]))
-        for asset in ["js/theme.js", *styles]:
+        for asset in ["js/theme.js", "js/navigation.js", *styles]:
+            self.assertIn(asset, html)
             self.assertTrue(finders.find(asset), asset)
         fonts = re.findall(r'url\("\.\./(vendor/[^"]+\.woff2)"\)', app_css())
         self.assertEqual(len(fonts), 2)
@@ -72,6 +73,55 @@ class ThemeTests(TestCase):
         self.assertEqual(icon("craft", "../../file"), icon("spacecraft"))
         self.assertEqual(icon("payload", "UNKNOWN"), icon("payloads"))
         self.assertEqual(icon("../file"), "")
+
+
+class NavigationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.save = Save.objects.create(name="探索 & 观测")
+        cls.rocket = Rocket.objects.create(program=cls.save, name="曙光 <II>")
+
+    def test_topbar_and_active_links(self):
+        home = reverse("ops:save_home", args=[self.save.pk])
+        engines = reverse("parts:engine_list")
+        cases = [
+            ("/", "主页", []),
+            ("/saves/", "存档", ["/saves/"]),
+            ("/schedule/", "发射日程", ["/schedule/"]),
+            (home, "探索 &amp; 观测", ["/saves/", home]),
+            (reverse("ops:save_by_name", args=[self.save.name]), "探索 &amp; 观测", ["/saves/", home]),
+        ]
+        for slug, label in (("rockets", "火箭"), ("payloads", "载荷"), ("sites", "发射场")):
+            url = f"{home}{slug}/"
+            cases.append((url, label, ["/saves/", url]))
+        for slug, label in (("engines", "引擎"), ("fueltanks", "燃料罐"),
+                            ("instruments", "科学设备"), ("bodies", "天体")):
+            url = f"/reference/{slug}/"
+            cases.append((url, label, [engines, url]))
+        for url, title, active in cases:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                self.assertEqual(re.findall(r"<h1[^>]*>(.*?)</h1>", html), [title])
+                self.assertEqual(html.count('id="primary-nav"'), 1)
+                self.assertIn('aria-controls="nav-drawer"', html)
+                self.assertIn('aria-label="面包屑"', html)
+                self.assertEqual(re.findall(r'<a [^>]*href="([^"]+)"\s+aria-current=', html), active)
+
+    def test_detail_links_use_the_rocket_program(self):
+        other = Save.objects.create(name="另一个存档")
+        url = reverse("fleet:rocket_detail", args=[self.rocket.pk])
+        html = self.client.get(url, {"save": other.pk}).content.decode()
+        header = html.split("<main", 1)[0]
+        home = reverse("ops:save_home", args=[self.save.pk])
+        self.assertNotIn(reverse("ops:save_home", args=[other.pk]), header)
+        self.assertIn("曙光 &lt;II&gt;", header)
+        self.assertIn("探索 &amp; 观测", header)
+        trail = header.split('aria-label="面包屑"', 1)[1].split("</nav>", 1)[0]
+        self.assertEqual(re.findall(r'href="([^"]+)"', trail),
+                         ["/", "/saves/", home, home + "rockets/"])
+        self.assertRegex(header, f'href="{home}rockets/"' + r'\s+aria-current="location"')
 
 
 class ModalShellTests(TestCase):
@@ -139,11 +189,14 @@ class ModalShellTests(TestCase):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
                 tags = re.findall(r"<dialog[^>]*>", html)
-                self.assertTrue(tags, "页面里应该至少有一个 dialog 元素")
+                self.assertIn('class="app-dialog"', html)
                 for tag in tags:
                     classes = re.search(r'class="([^"]*)"', tag)
-                    self.assertIsNotNone(classes, tag)
-                    self.assertEqual(classes.group(1).strip(), "app-dialog")
+                    if 'id="nav-drawer"' in tag:
+                        self.assertNotIn("modal", classes.group(1).split() if classes else [])
+                    else:
+                        self.assertIsNotNone(classes, tag)
+                        self.assertEqual(classes.group(1).strip(), "app-dialog")
 
     def test_base_css_forces_the_open_dialog_visible(self):
         """项目样式里要显式写死打开状态的 display，别指望某个库替我们显示。"""

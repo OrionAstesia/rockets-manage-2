@@ -1,0 +1,23 @@
+{% load icons %}
+<aside class="app-sidebar" id="sidebar">
+  <div class="app-brand-row">
+    <a class="app-brand sidebar-item" href="{% url 'core:home' %}">
+      {% icon "brand" %}<span class="sidebar-label">KSP 存档管理器</span>
+    </a>
+    <button type="button" class="nav-control" id="drawer-close" aria-label="关闭导航">
+      {% icon "close_menu" %}
+    </button>
+  </div>
+  <nav id="primary-nav" aria-label="主导航">
+    {% for link in nav.modules %}
+      <a class="sidebar-item{% if link.active %} active{% endif %}" href="{{ link.url }}"
+         {% if link.active %}aria-current="{% if link.current %}page{% else %}location{% endif %}"{% endif %}>
+        {% icon link.icon %}<span class="sidebar-label">{{ link.label }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+  <button type="button" class="sidebar-item" id="sidebar-toggle" aria-expanded="true" aria-controls="primary-nav">
+    {% icon "collapse" %}{% icon "expand" %}
+    <span class="sidebar-label">收起侧栏</span>
+  </button>
+</aside>

@@ -15,6 +15,14 @@ TABLER = settings.BASE_DIR / "static/vendor/tabler-icons"
 SPACE = settings.BASE_DIR / "static/icons/space"
 
 ICONS = {
+    "open_menu": TABLER / "menu-2.svg",
+    "close_menu": TABLER / "x.svg",
+    "collapse": TABLER / "layout-sidebar-left-collapse.svg",
+    "expand": TABLER / "layout-sidebar-left-expand.svg",
+    "engines": TABLER / "engine.svg",
+    "tanks": TABLER / "barrel.svg",
+    "instruments": TABLER / "flask.svg",
+    "bodies": TABLER / "world.svg",
     "brand": TABLER / "planet.svg",
     "saves": TABLER / "folder.svg",
     "reference": TABLER / "database.svg",

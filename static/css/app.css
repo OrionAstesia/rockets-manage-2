@@ -63,45 +63,180 @@ h2.h5 { font-size: 1.0625rem; line-height: 1.5; }
 .app-main { padding-bottom: 5.5rem; } /* 为悬浮新增按钮留出空间 */
 .min-vw-0 { min-width: 0; }
 
-.app-sidebar { background: var(--sidebar); border-right: 1px solid var(--tblr-border-color); }
-@media (min-width: 768px) {
-  .app-sidebar { flex: 0 0 13rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  .app-theme { border-top: 1px solid var(--tblr-border-color); }
+/* 主导航和宽窄屏共用的控件 */
+.app-layout { display: flex; min-height: 100vh; }
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 14rem;
+  background: var(--sidebar);
+  border-right: 1px solid var(--tblr-border-color);
 }
-.app-brand, .app-sidebar .nav-link, #theme-toggle span, .app-subnav .nav-link {
+.app-brand-row, .app-topbar {
   display: flex;
   align-items: center;
-  gap: .625rem;
-  min-height: 2.75rem;
+  min-height: 5.5rem;
 }
-.app-brand { font-size: 1rem; font-weight: 600; color: inherit; padding: 1rem; }
-.app-brand .icon { --tblr-icon-size: 1.75rem; color: var(--tblr-link-color); }
-.app-sidebar .nav-link .icon { --tblr-icon-size: 1.5rem; }
-.app-subnav { background: var(--tblr-bg-surface); }
-.nav-link.active { font-weight: 600; }
-#theme-toggle {
-  width: 100%;
+.app-brand-row { padding: 0 .75rem; border-bottom: 1px solid var(--tblr-border-color); }
+.sidebar-item, .nav-control {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: 2.75rem;
   padding: 0 .75rem;
-  border: 0;
-  border-radius: var(--tblr-border-radius);
+  gap: .75rem;
+  font-weight: 500;
   color: var(--tblr-secondary-color);
   background: transparent;
+  border: 0;
+  border-radius: var(--tblr-border-radius);
 }
-#theme-toggle:hover { color: var(--tblr-link-color); background: var(--tblr-hover-bg); }
+.sidebar-item:hover, .nav-control:hover, .app-subnav .nav-link:hover {
+  color: var(--tblr-link-color);
+  background: var(--tblr-hover-bg);
+  text-decoration: none;
+}
+.sidebar-item .icon { --tblr-icon-size: 1.5rem; flex: none; }
+.app-brand { font-size: 1rem; font-weight: 650; color: inherit; }
+.app-brand .icon { --tblr-icon-size: 1.75rem; color: var(--tblr-link-color); }
+#primary-nav { display: grid; gap: .5rem; padding: 1.5rem .75rem; }
+.sidebar-item.active {
+  background: var(--tblr-active-bg);
+  color: var(--tblr-link-color);
+  font-weight: 600;
+  box-shadow: inset 3px 0 var(--tblr-link-color);
+}
+#sidebar-toggle, #drawer-open, #drawer-close { display: none; }
+.nav-control { flex: none; justify-content: center; min-width: 2.75rem; }
+
+@media (min-width: 992px) {
+  .app-sidebar { position: sticky; top: 0; height: 100vh; min-height: 23rem; z-index: 10; }
+  .nav-ready #sidebar-toggle { display: flex; margin: auto .75rem 1rem; }
+  #sidebar-toggle[aria-expanded="true"] .icon:last-of-type,
+  #sidebar-toggle[aria-expanded="false"] .icon:first-of-type { display: none; }
+  .nav-compact .app-sidebar { flex-basis: 4.5rem; }
+  .nav-compact .sidebar-item { justify-content: center; padding: 0; }
+  .nav-compact .app-brand { width: 100%; }
+  /* 收起时保留可访问名称，用同一段文字提供悬停和键盘提示。 */
+  .nav-compact .sidebar-label {
+    position: absolute;
+    left: calc(100% + 1.25rem);
+    width: max-content;
+    padding: .5rem .75rem;
+    font-size: .875rem;
+    color: var(--tblr-body-color);
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    box-shadow: 0 .25rem 1rem #0003;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .nav-compact .sidebar-item:is(:hover, :focus-visible) .sidebar-label { opacity: 1; }
+}
+
+/* 最后一层面包屑同时作为页面唯一的一级标题。 */
+.app-topbar {
+  padding: .75rem 1.5rem;
+  gap: 1.5rem;
+  background: var(--tblr-bg-surface);
+  border-bottom: 1px solid var(--tblr-border-color);
+}
+.app-breadcrumb { min-width: 0; margin-right: auto; }
+.app-trail { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .75rem; margin-bottom: .25rem; }
+.app-trail a {
+  font-size: .8125rem;
+  color: var(--tblr-secondary-color);
+  overflow-wrap: anywhere;
+}
+.app-trail a:hover { color: var(--tblr-link-color); }
+.app-trail a + a::before {
+  content: "";
+  display: inline-block;
+  width: .375rem;
+  height: .375rem;
+  border-top: 1px solid;
+  border-right: 1px solid;
+  transform: translateY(-.125rem) rotate(45deg);
+  margin-right: .75rem;
+}
+#theme-toggle { border: 1px solid var(--tblr-border-color); }
+#theme-toggle > span { display: flex; align-items: center; gap: .5rem; }
 [data-bs-theme="light"] #theme-toggle .when-dark,
 [data-bs-theme="dark"] #theme-toggle .when-light { display: none; }
-@media (max-width: 767.98px) {
-  .app-sidebar { position: relative; border: 0; border-bottom: 1px solid var(--tblr-border-color); }
-  .app-theme { position: absolute; top: 0; right: 0; }
-  .app-sidebar .nav-item { flex: 1 0 auto; }
-  .app-sidebar .nav-link, .app-subnav .nav-link, #theme-toggle span {
-    gap: .375rem;
-    justify-content: center;
-    padding-inline: .375rem;
+.app-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0 1.5rem;
+  background: var(--tblr-bg-surface);
+}
+.app-subnav .nav-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 3rem;
+  gap: .5rem;
+  padding: .5rem .875rem;
+  color: var(--tblr-secondary-color);
+}
+.app-subnav .nav-link.active {
+  color: var(--tblr-link-color);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--tblr-link-color);
+}
+
+/* 抽屉交给原生 dialog 管理焦点。无 JS 时主导航直接显示在页面顶部。 */
+#nav-drawer {
+  margin: 0;
+  padding: 0;
+  width: min(19rem, 88vw);
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  color: var(--tblr-body-color);
+  background: var(--sidebar);
+  overscroll-behavior: contain;
+}
+#nav-drawer::backdrop { background: rgb(3 9 21 / 65%); }
+html:has(#nav-drawer[open]) { overflow: hidden; }
+#nav-drawer .app-sidebar { min-height: 100%; }
+#nav-drawer #drawer-close { display: flex; margin-left: auto; }
+@media (max-width: 991.98px) {
+  .app-layout { flex-direction: column; }
+  .nav-ready .app-layout > .app-sidebar { display: none; }
+  .nav-ready #drawer-open { display: flex; }
+  .app-layout > .app-sidebar { flex-basis: auto; }
+  .app-layout > .app-sidebar #primary-nav { display: flex; flex-wrap: wrap; padding: .5rem; }
+  .app-brand-row { min-height: 4.5rem; }
+  .app-topbar { gap: .75rem; min-height: 4.5rem; padding: .75rem 1.5rem .75rem .75rem; }
+}
+@media (max-width: 575.98px) {
+  .app-topbar { gap: .5rem; padding: .625rem .75rem .625rem .375rem; }
+  .app-breadcrumb h1 { font-size: 1.25rem; }
+  .app-trail { gap: .25rem .5rem; }
+  .app-trail a { font-size: .75rem; }
+  .app-trail a + a::before { margin-right: .5rem; }
+  #theme-toggle > span > span {
+    position: absolute;
+    right: 0;
+    top: calc(100% + .5rem);
+    padding: .5rem;
+    color: var(--tblr-body-color);
+    background: var(--sidebar);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
   }
-  .app-sidebar .nav-link .icon, .app-subnav .nav-link .icon { --tblr-icon-size: 1.125rem; }
-  .app-subnav .container-fluid, #theme-toggle { padding-inline: .5rem !important; }
-  .app-subnav .nav { justify-content: space-around; }
+  #theme-toggle:focus-visible > span > span { opacity: 1; }
+  @media (hover: hover) {
+    #theme-toggle:hover > span > span { opacity: 1; }
+  }
+  .app-subnav { gap: 0; padding: 0 .25rem; }
+  .app-subnav .nav-link { flex: 1 0 auto; gap: .25rem; padding: .5rem .25rem; font-size: .8125rem; }
+  .app-subnav .icon { --tblr-icon-size: 1.125rem; }
 }
 
 .icon, .btn.app-fab .icon { stroke-width: 2; }

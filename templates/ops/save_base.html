@@ -1,28 +1,5 @@
 {% extends "base.html" %}
-{% load icons %}
 
-{# 存档主页与火箭、载荷、发射场列表共用的导航。 #}
 {% block subnav %}
-<div class="app-subnav border-bottom">
-  <div class="container-fluid px-4">
-    <ul class="nav nav-pills py-2 gap-1">
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name == 'save_home' or request.resolver_match.url_name == 'save_by_name' %}active{% endif %}"
-           href="{% url 'ops:save_home' save.pk %}">{% icon "save_home" %} 存档主页</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name == 'save_rockets' %}active{% endif %}"
-           href="{% url 'ops:save_rockets' save.pk %}">{% icon "rockets" %} 火箭</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name == 'save_payloads' %}active{% endif %}"
-           href="{% url 'ops:save_payloads' save.pk %}">{% icon "payloads" %} 载荷</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.url_name == 'save_sites' %}active{% endif %}"
-           href="{% url 'ops:save_sites' save.pk %}">{% icon "sites" %} 发射场</a>
-      </li>
-    </ul>
-  </div>
-</div>
+  {% include "includes/_subnav.html" with label="存档导航" %}
 {% endblock %}

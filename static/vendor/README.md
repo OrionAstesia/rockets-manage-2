@@ -5,7 +5,7 @@
 | 发布包 | 取用的文件 | 许可 |
 |---|---|---|
 | [@tabler/core 1.8.6](https://www.npmjs.com/package/@tabler/core/v/1.8.6) | `dist/css/tabler.min.css`，仅移除末尾的源映射引用 | [MIT](tabler-core/LICENSE)，取自 [CSS 注明的上游许可](https://github.com/tabler/tabler/blob/master/LICENSE) |
-| [@tabler/icons 3.62.0](https://www.npmjs.com/package/@tabler/icons/v/3.62.0) | `icons/outline/` 中的 13 个 SVG，保留原文件名 | [MIT](tabler-icons/LICENSE) |
+| [@tabler/icons 3.62.0](https://www.npmjs.com/package/@tabler/icons/v/3.62.0) | `icons/outline/` 中的 21 个 SVG，保留原文件名 | [MIT](tabler-icons/LICENSE) |
 | [@fontsource-variable/inter 6.0.0](https://www.npmjs.com/package/@fontsource-variable/inter/v/6.0.0) | `files/inter-latin-wght-normal.woff2` | [OFL 1.1](inter/LICENSE) |
 | [@fontsource-variable/jetbrains-mono 6.0.0](https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono/v/6.0.0) | `files/jetbrains-mono-latin-wght-normal.woff2` | [OFL 1.1](jetbrains-mono/LICENSE) |
 
