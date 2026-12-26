@@ -102,13 +102,13 @@ class SpacecraftCleanTests(TestCase):
 
 
 class SpaceflightDialogTests(TestCase):
-    """发射场与航天器的弹窗增删改：POST 回存档的列表页，靠 action 分流（文档 12）。"""
+    """发射场在列表页维护，航天器在存档主页维护。"""
 
     def setUp(self):
         self.save = Save.objects.create(name="生涯存档")
         self.body = Body.objects.create(name="Kerbin", mu=3.5316e12, radius=600000)
         self.sites_url = reverse("ops:save_sites", args=[self.save.pk])
-        self.craft_url = reverse("ops:save_spacecraft", args=[self.save.pk])
+        self.craft_url = reverse("ops:save_home", args=[self.save.pk])
 
     def prefixed(self, prefix, **data):
         return {f"{prefix}-{key}": value for key, value in data.items()}
@@ -156,7 +156,7 @@ class SpaceflightDialogTests(TestCase):
     def test_create_spacecraft_from_dialog(self):
         response = self.client.post(
             self.craft_url,
-            {"action": "create", "prefix": "new", **self.prefixed("new", **self.craft_data())},
+            {"action": "create", "entity": "spacecraft", **self.craft_data()},
         )
         self.assertRedirects(response, self.craft_url)
         craft = Spacecraft.objects.get(name="100 km 圆轨")
@@ -167,8 +167,8 @@ class SpaceflightDialogTests(TestCase):
         """sma 不是高度：低于天体半径必须给中文提示。"""
         response = self.client.post(
             self.craft_url,
-            {"action": "create", "prefix": "new",
-             **self.prefixed("new", **self.craft_data(name="太低", sma="500000"))},
+            {"action": "create", "entity": "spacecraft",
+             **self.craft_data(name="太低", sma="500000")},
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "半长轴")
@@ -177,20 +177,18 @@ class SpaceflightDialogTests(TestCase):
 
     def test_spacecraft_dialog_mentions_sma_help_text(self):
         self.assertContains(
-            self.client.get(self.craft_url), "半长轴（天体中心到轨道），不是高度"
+            self.client.get(self.craft_url, {"action": "create", "entity": "spacecraft"}),
+            "半长轴（天体中心到轨道），不是高度",
         )
 
     def test_update_and_delete_spacecraft(self):
         craft = Spacecraft.objects.create(name="旧航天器", program=self.save, body=self.body)
         response = self.client.post(
             self.craft_url,
-            {"action": "update", "pk": craft.pk, "prefix": f"e{craft.pk}",
-             **self.prefixed(
-                 f"e{craft.pk}",
-                 **self.craft_data(name="改过的航天器", craft_type="STATION",
-                                   situation="LANDED", crew_count="3",
-                                   sma="", eccentricity="", inclination=""),
-             )},
+            {"action": "update", "pk": craft.pk, "entity": "spacecraft",
+             **self.craft_data(name="改过的航天器", craft_type="STATION",
+                               situation="LANDED", crew_count="3",
+                               sma="", eccentricity="", inclination="")},
         )
         self.assertRedirects(response, self.craft_url)
         craft.refresh_from_db()
@@ -199,7 +197,7 @@ class SpaceflightDialogTests(TestCase):
         self.assertEqual(craft.crew_count, 3)
 
         response = self.client.post(
-            self.craft_url, {"action": "delete", "pk": craft.pk, "confirmed": "yes"},
+            self.craft_url, {"action": "delete", "entity": "spacecraft", "pk": craft.pk, "confirmed": "yes"},
         )
         self.assertRedirects(response, self.craft_url)
         self.assertFalse(Spacecraft.objects.filter(pk=craft.pk).exists())

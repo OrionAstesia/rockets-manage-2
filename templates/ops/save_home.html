@@ -6,11 +6,13 @@
 <p class="text-secondary small">{{ save.get_game_mode_display }} · 开始日期 {{ save.start_date|default_if_none:"未设置" }}</p>
 <div class="row g-4">
   <section class="col-12 col-lg-7">
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
       <h2 class="h5 mb-0">发射日志 <span class="small text-secondary">{{ flights|length }}</span></h2>
       <div>
-        <a class="btn btn-sm btn-link" href="{% url 'ops:save_flights' save.pk %}">管理日志</a>
-        {% if ready %}<a class="btn btn-sm btn-primary" href="?action=plan">新增计划</a>{% endif %}
+        {% if ready %}
+          <a class="btn btn-sm btn-outline-primary" href="?action=create&amp;entity=flight">新增日志</a>
+          <a class="btn btn-sm btn-primary" href="?action=plan">新增计划</a>
+        {% endif %}
       </div>
     </div>
     {% if not ready %}
@@ -22,13 +24,16 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <span class="badge text-bg-{% if flight.pending %}primary{% elif flight.state == 'FAILED' %}danger{% elif flight.state == 'LAUNCHED' %}success{% else %}secondary{% endif %}">{{ flight.get_state_display }}</span>
           <strong class="text-break">{{ flight.name }}</strong>
-          <span class="ms-auto small text-secondary">{% if flight.actual_date %}实际 {{ flight.actual_date }}{% else %}计划 {{ flight.planned_date|default_if_none:"未定" }}{% endif %}</span>
+          <span class="ms-auto small text-secondary">
+            {% if flight.planned_date or not flight.actual_date %}计划 {{ flight.planned_date|default_if_none:"未定" }}{% endif %}
+            {% if flight.actual_date %}实际 {{ flight.actual_date }}{% endif %}
+          </span>
         </div>
         <div class="small mt-2 text-secondary">
           <a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a> · {{ flight.payload|default:"无载荷" }} · {{ flight.site }}
           {% if flight.result_code != None %} · {{ flight.result }}{% endif %}
         </div>
-        <div class="mt-2">
+        <div class="mt-2 d-flex flex-wrap align-items-center gap-1">
           {% if flight.pending %}
             <a class="btn btn-sm btn-outline-primary" href="?action=launch&amp;pk={{ flight.pk }}">执行发射</a>
             <a class="btn btn-sm btn-link" href="?action=reschedule&amp;pk={{ flight.pk }}">改期</a>
@@ -40,31 +45,40 @@
           {% else %}
             <a class="btn btn-sm btn-outline-secondary" href="?action=restore&amp;pk={{ flight.pk }}">恢复计划</a>
           {% endif %}
+          <div class="ms-auto text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="?action=update&amp;entity=flight&amp;pk={{ flight.pk }}" aria-label="编辑发射日志 {{ flight.name }}">编辑</a>
+            <a class="btn btn-sm btn-outline-danger" href="?action=delete&amp;entity=flight&amp;pk={{ flight.pk }}" aria-label="删除发射日志 {{ flight.name }}">删除</a>
+          </div>
         </div>
       </article>
       {% empty %}<p class="text-secondary">还没有发射日志。</p>{% endfor %}
     </div>
   </section>
   <section class="col-12 col-lg-5">
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
       <h2 class="h5 mb-0">航天器 <span class="small text-secondary">{{ spacecraft|length }}</span></h2>
-      <a class="btn btn-sm btn-link" href="{% url 'ops:save_spacecraft' save.pk %}">管理航天器</a>
+      <a class="btn btn-sm btn-primary" href="?action=create&amp;entity=spacecraft">新增航天器</a>
     </div>
     <div class="list-group">
       {% for craft in spacecraft %}
-      <article class="list-group-item p-3">
+      <article class="list-group-item p-3" id="spacecraft-{{ craft.pk }}">
         <strong class="text-break">{{ craft.name }}</strong>
         <span class="badge text-bg-{% if craft.is_active %}success{% else %}secondary{% endif %}">{{ craft.is_active|yesno:"在役,已退役" }}</span>
         <div class="small text-secondary mt-2">{{ craft.get_craft_type_display }} · {{ craft.body }} · {{ craft.get_situation_display }}</div>
+        <div class="small text-secondary">轨道周期 {{ craft.period }}</div>
         {% if craft.source_flight_id and craft.source_flight.program_id == save.pk %}
-        <div class="small mt-1">来源任务 <a href="#flight-{{ craft.source_flight_id }}">{{ craft.source_flight }}</a></div>
+        <div class="small mt-1">来源任务 <a href="{% url 'ops:save_home' save.pk %}#flight-{{ craft.source_flight_id }}">{{ craft.source_flight }}</a></div>
         {% endif %}
+        <div class="mt-2 text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="?action=update&amp;entity=spacecraft&amp;pk={{ craft.pk }}" aria-label="编辑航天器 {{ craft.name }}">编辑</a>
+          <a class="btn btn-sm btn-outline-danger" href="?action=delete&amp;entity=spacecraft&amp;pk={{ craft.pk }}" aria-label="删除航天器 {{ craft.name }}">删除</a>
+        </div>
       </article>
-      {% empty %}<p class="text-secondary">还没有航天器。发射成功后，可从对应任务直接登记。</p>{% endfor %}
+      {% empty %}<p class="text-secondary">还没有航天器。可点击「新增航天器」，或从已发射的任务登记。</p>{% endfor %}
     </div>
   </section>
 </div>
 {% if dialog_action %}
-  {% include "includes/_dialog.html" with dialog_id="dlg-task" title=dialog_title action=dialog_action pk=target.pk is_open=True confirm_text="确认变更这条发射计划的状态？" %}
+  {% include "includes/_dialog.html" with dialog_id="dlg-task" title=dialog_title action=dialog_action pk=target.pk is_open=True %}
 {% endif %}
 {% endblock %}

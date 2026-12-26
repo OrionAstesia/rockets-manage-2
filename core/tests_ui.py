@@ -37,14 +37,12 @@ class ModalShellTests(TestCase):
         self.site = Site.objects.create(name="发射场", program=self.save, body=self.body)
 
     def fab_pages(self):
-        """应该有「新增」悬浮按钮的 10 个页面。"""
+        """应该有「新增」悬浮按钮的页面。"""
         return [
             reverse("core:save_list"),
             reverse("ops:save_rockets", args=[self.save.pk]),
             reverse("ops:save_payloads", args=[self.save.pk]),
             reverse("ops:save_sites", args=[self.save.pk]),
-            reverse("ops:save_spacecraft", args=[self.save.pk]),
-            reverse("ops:save_flights", args=[self.save.pk]),
             reverse("fleet:rocket_detail", args=[self.rocket.pk]),
             reverse("parts:engine_list"),
             reverse("parts:fueltank_list"),
@@ -158,14 +156,14 @@ class ModalShellTests(TestCase):
 
 
 class EmptyStateWordingTests(TestCase):
-    """空状态文案必须指向右下角的悬浮按钮（文档 13 §2.5 列了 10 处）。"""
+    """空状态文案必须指向右下角的悬浮按钮。"""
 
     def setUp(self):
         self.save = Save.objects.create(name="空存档")
 
     def test_save_list_pages_point_to_the_corner_button(self):
         for name in (
-            "save_rockets", "save_payloads", "save_sites", "save_spacecraft", "save_flights",
+            "save_rockets", "save_payloads", "save_sites",
         ):
             with self.subTest(url_name=name):
                 response = self.client.get(reverse(f"ops:{name}", args=[self.save.pk]))

@@ -10,6 +10,7 @@
   <form method="post" class="app-dialog-panel" novalidate>
     {% csrf_token %}
     <input type="hidden" name="action" value="{{ action }}">
+    {% if entity %}<input type="hidden" name="entity" value="{{ entity }}">{% endif %}
     {% if pk %}<input type="hidden" name="pk" value="{{ pk }}">{% endif %}
     {% if prefix %}<input type="hidden" name="prefix" value="{{ prefix }}">{% endif %}
     {% if action == "delete" %}<input type="hidden" name="confirmed" value="yes">{% endif %}

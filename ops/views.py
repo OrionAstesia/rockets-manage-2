@@ -1,8 +1,4 @@
-"""存档各集合的列表页（列表 + 弹窗增删改）与发射日程（文档 11 / 12）。
-
-每个集合**独立成页**：一页只显示一张表，二级导航在 `templates/ops/save_base.html` 里。
-增删改没有独立路由，全部 POST 回列表页自己的 URL，靠 `action` 字段分流（文档 12 第 4 节）。
-"""
+"""存档主页管理发射日志与航天器，另设火箭、载荷、发射场列表及跨存档日程。"""
 
 from datetime import date
 
@@ -17,7 +13,7 @@ from fleet.forms import PayloadForm, RocketForm
 from fleet.models import Payload, Rocket
 from services.orbital import orbital_period
 from spaceflight.forms import SiteForm, SpacecraftForm
-from spaceflight.models import Site, Spacecraft
+from spaceflight.models import Site
 
 from .forms import FlightLogForm, LaunchForm, PlanForm, RescheduleForm
 from .models import FlightLog, FlightState, Save
@@ -73,34 +69,6 @@ class SaveSitesView(SaveScopedCrudView):
     select_related = ("body",)
 
 
-class SaveSpacecraftView(SaveScopedCrudView):
-    model = Spacecraft
-    form_class = SpacecraftForm
-    template_name = "ops/save_spacecraft.html"
-    context_object_name = "spacecraft"
-    select_related = ("body",)
-
-    def get_rows(self):
-        rows = super().get_rows()
-        for row in rows:
-            row["period"] = period_text(row["obj"])     # 周期实时算，挂到行上给模板用
-        return rows
-
-
-class SaveFlightsView(SaveScopedCrudView):
-    model = FlightLog
-    form_class = FlightLogForm
-    template_name = "ops/save_flights.html"
-    context_object_name = "flights"
-    select_related = ("rocket", "site")
-
-    def get_rows(self):
-        rows = super().get_rows()
-        for row in rows:
-            row["result"] = result_text(row["obj"])
-        return rows
-
-
 class ScheduleView(ListView):
     """发射日程：全存档的待发任务，按计划日期升序（`planned_date` 为空的排最后）。"""
 
@@ -114,6 +82,7 @@ class ScheduleView(ListView):
             .select_related("rocket", "payload", "site", "program")
             .order_by(F("planned_date").asc(nulls_last=True))
         )
+
 
 class SaveHomeView(TemplateView):
     template_name = "ops/save_home.html"
@@ -146,9 +115,11 @@ class SaveHomeView(TemplateView):
             flight.result = result_text(flight)
             (planned if flight.pending else history).append(flight)
         history.sort(key=lambda f: f.actual_date or f.planned_date or date.min, reverse=True)
+        spacecraft = self.save.spacecraft.select_related("body", "source_flight").order_by("-is_active", "name")
+        for craft in spacecraft:
+            craft.period = period_text(craft)
         ctx.update(
-            save=self.save, flights=planned + history,
-            spacecraft=self.save.spacecraft.select_related("body", "source_flight").order_by("-is_active", "name"),
+            save=self.save, flights=planned + history, spacecraft=spacecraft,
             ready=self.save.rockets.exists() and self.save.sites.exists(),
         )
         return ctx
@@ -161,18 +132,67 @@ class SaveHomeView(TemplateView):
     def post(self, request, *args, **kwargs):
         return self.handle(request.POST, request.POST)
 
+    @staticmethod
+    def get_target(collection, params):
+        pk = params.get("pk", "")
+        if not pk.isdecimal() or len(pk) > 18:
+            raise Http404
+        return get_object_or_404(collection, pk=pk)
+
+    def handle_record(self, action, params, data):
+        """主页每次只加载一个弹窗，按记录类型从当前存档取对象。"""
+        entity = params.get("entity")
+        if entity == "flight":
+            collection, form_class, label = self.save.flights, FlightLogForm, "发射日志"
+        elif entity == "spacecraft":
+            collection, form_class, label = self.save.spacecraft, SpacecraftForm, "航天器"
+        else:
+            raise Http404
+
+        target = None if action == "create" else self.get_target(collection, params)
+        verb = {"create": "新增", "update": "编辑", "delete": "删除"}[action]
+        title = verb + label
+        if target:
+            title += f" · {target.name}"
+
+        form = None
+        confirm_text = ""
+        if action == "delete":
+            if data is not None:
+                if data.get("confirmed") == "yes":
+                    target.delete()
+                    messages.success(self.request, f"已删除{label}「{target.name}」。")
+                else:
+                    messages.error(self.request, "删除未确认。")
+                return redirect("ops:save_home", self.save.pk)
+            confirm_text = f"确定删除{label}「{target.name}」？此操作不可恢复。"
+            if entity == "flight":
+                confirm_text += "已关联的航天器将保留，来源发射会被清空。"
+        else:
+            form = form_class(data, instance=target, program=self.save)
+            if data is not None and form.is_valid():
+                saved = form.save()
+                messages.success(self.request, f"已保存{label}「{saved.name}」。")
+                return redirect("ops:save_home", self.save.pk)
+
+        return self.render_to_response(self.get_context_data(
+            dialog_action=action, dialog_title=title, entity=entity, target=target,
+            form=form, confirm_text=confirm_text, danger=action == "delete",
+        ))
+
     def handle(self, params, data):
         action = params.get("action")
+        if action in ("create", "update", "delete"):
+            return self.handle_record(action, params, data)
         flight = None
         if action == "plan":
             title = "新增发射计划"
             form = PlanForm(data, program=self.save)
         else:
-            pk = params.get("pk", "")
-            if action not in self.actions or not pk.isdecimal() or len(pk) > 18:
+            if action not in self.actions:
                 raise Http404
             state, label = self.actions[action]
-            flight = get_object_or_404(self.save.flights, pk=pk)
+            flight = self.get_target(self.save.flights, params)
             if flight.state != state:
                 messages.error(self.request, "任务状态已变化，请重新选择操作。")
                 return redirect("ops:save_home", self.save.pk)
@@ -197,6 +217,7 @@ class SaveHomeView(TemplateView):
             return redirect("ops:save_home", self.save.pk)
         return self.render_to_response(self.get_context_data(
             dialog_action=action, dialog_title=title, target=flight, form=form,
+            confirm_text="确认变更这条发射计划的状态？",
         ))
 
     def action_form(self, action, flight, data):

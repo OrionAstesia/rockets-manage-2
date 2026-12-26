@@ -26,7 +26,7 @@
 
 - 计划中可改期、取消或执行发射。已取消的计划可以恢复。
 - 执行时填写实际日期和结果。成功后可登记航天器，失败后可复制配置重新计划，原记录保留。
-- 完整编辑和删除仍在「发射日志」「航天器」中进行。
+- 点击「新增日志」可补录历史任务，点击「新增航天器」可独立登记。两列的每条记录都支持编辑和删除。删除发射日志会清空关联航天器的来源，航天器仍保留。
 
 ## 技术栈
 
@@ -53,7 +53,7 @@ core/                    Body 模型、constants.py（常量）、forms.py（表
 parts/                   三种部件模型 + 表单 + /reference/<四类>/ 列表页（带弹窗）
 fleet/                   Rocket / RocketStage / Payload + 表单 + 火箭详情（级序 + Δv + 级的弹窗）
 spaceflight/             Site / Spacecraft 模型与表单（没有自己的 URL，页面在 ops 里）
-ops/                     Save / FlightLog + 表单 + /saves/<pk>/<五类>/ 列表页（带弹窗）+ /schedule/
+ops/                     Save / FlightLog + 存档主页、三个独立列表和发射日程
 services/orbital.py      7 个纯计算函数（周期 / 拱点 / 高度 / 逐级 Δv）
 static/js/modal.js       唯一的 JS：开关弹窗、点遮罩关闭、失败后自动重开、提示条到时滑出
 templates/
@@ -62,7 +62,8 @@ templates/
   core/home.html         空主页（占位）
   core/save_list.html    存档列表 /saves/（存档的增删改弹窗）
   ops/save_base.html     存档二级导航骨架
-  ops/save_{rockets,payloads,sites,spacecraft,flights}.html   每个集合一页 + 弹窗
+  ops/save_home.html     发射日志、航天器与任务操作弹窗
+  ops/save_{rockets,payloads,sites}.html   三个独立列表与弹窗
   ops/schedule.html      发射日程（只读）
   fleet/rocket_detail.html   火箭详情 + 级的弹窗增删改
   parts/reference_base.html  参考数据二级导航骨架
@@ -73,6 +74,7 @@ docs/spec/10-前台内联编辑改造.md    前台可写（权威）
 docs/spec/11-界面导航重构.md        导航结构与页面拆分（权威）
 docs/spec/12-弹窗增删改.md          弹窗增删改 + 单端点 POST 协议（权威）
 docs/spec/13-新增入口悬浮按钮.md    右下角悬浮「+」按钮（权威）
+docs/spec/14-三阶段改造计划.md    三阶段任务清单、进度与验收标准
 README.md  requirements.txt  .gitignore
 ```
 
@@ -99,7 +101,7 @@ python manage.py runserver 127.0.0.1:8000
 - 应用界面 <http://127.0.0.1:8000/>（**增删改都在前台**，不需要登录）
 - 管理后台 <http://127.0.0.1:8000/admin/>（保留作兜底，前台导航里没有入口）
 
-> 第一次使用：`/` 首页直接新建一个**存档** → 进 `/saves/<pk>/` 工作台 → 到 `/reference/` 录引擎与燃料罐 → 回工作台录火箭（级在火箭详情页里加）、发射场、航天器、发射日志。
+> 第一次使用时，在 `/saves/` 新建存档，在参考数据中录入引擎与燃料罐。进入存档后先添加火箭和发射场，再回存档主页安排发射。
 
 > ⚠️ **环境陷阱**：本机 PATH 上的 `python` 是 `D:\MinGW\bin\python.exe`（**无 Django**）。跑本项目**必须先 `conda activate rocket`**，或直接用 `F:\Anaconda\envs\rocket\python.exe manage.py ...`。另本机 `conda` 不在 PATH 中，可执行文件在 `F:\Anaconda\Scripts\conda.exe`。
 
@@ -107,19 +109,20 @@ python manage.py runserver 127.0.0.1:8000
 
 ## 页面一览
 
-导航是**左侧栏**，只有三大模块（存档 / 参考数据 / 发射日程）；存档与参考数据各有一层**二级导航**，每类数据独立成页（一页一张表）。
+左侧栏提供存档、参考数据和发射日程三个入口。存档二级导航包含存档主页、火箭、载荷和发射场。
 
-**增删改没有独立路由**：每条列表页自己就是端点，右下角的悬浮「+」开新建弹窗、行尾按钮开编辑/删除弹窗，表单 POST 回同一条 URL，用隐藏字段 `action`（`create`/`update`/`delete`）分流。
+增删改弹窗向当前页面提交表单。独立列表使用右下角的悬浮「+」新增记录。存档主页在两列顶部分别提供新增入口，用 `entity` 区分发射日志与航天器，用 `action` 区分操作。
 
 | 页面 | 路径 | 作用 |
 |---|---|---|
 | 主页（暂空） | `/` | 占位文案；只能从侧栏顶部的应用名进入，不在侧栏项里 |
 | 存档列表 | `/saves/` | 全部存档 + 全局统计 + 近期发射；存档的增删改弹窗 |
-| 存档各集合 | `/saves/<pk>/{rockets,payloads,sites,spacecraft,flights}/` | 五类数据各一页 + 弹窗增删改（二级导航切换） |
+| 存档主页 | `/saves/<pk>/` 或 `/saves/<存档名>/` | 发射日志和航天器增删改、发射任务操作 |
+| 存档内列表 | `/saves/<pk>/{rockets,payloads,sites}/` | 火箭、载荷、发射场各一页 |
 | 火箭详情 | `/rockets/<pk>/` | 火箭属性 + 级序列表（降序）+ 逐级 Δv + 总 Δv；级的增删改弹窗 |
 | 参考数据 | `/reference/{engines,fueltanks,instruments,bodies}/` | 三类部件弹窗增删改；天体只读（无悬浮按钮） |
 | 旧参考数据入口 | `/reference/` | 302 → `/reference/engines/`（只为旧书签不 404） |
-| 发射日程 | `/schedule/` | 全存档的待发任务（跨存档，只读） |
+| 发射日程 | `/schedule/` | 跨存档只读列表，点击任务名称或存档可定位到主页中的任务 |
 
 ---
 
@@ -127,9 +130,10 @@ python manage.py runserver 127.0.0.1:8000
 
 - [`docs/spec/00-最小系统.md`](docs/spec/00-最小系统.md) —— **数据模型 / 计算 / 种子数据**的权威源（11 张表 / 5 个 app / 7 个计算函数）。
 - [`docs/spec/10-前台内联编辑改造.md`](docs/spec/10-前台内联编辑改造.md) —— **前台可写**的权威源（`00` 里「前台只读、写操作全在 Admin」的说法已作废）。
-- [`docs/spec/11-界面导航重构.md`](docs/spec/11-界面导航重构.md) —— **导航结构与页面拆分**的权威源（左侧栏、二级导航、每类数据独立成页、`/` 与 `/saves/` 的分工）。
+- [`docs/spec/11-界面导航重构.md`](docs/spec/11-界面导航重构.md) —— 导航设计基线。发射日志与航天器的入口以规格 14 为准。
 - [`docs/spec/12-弹窗增删改.md`](docs/spec/12-弹窗增删改.md) —— **弹窗增删改与单端点 POST 协议**的权威源（删掉 31 条 CRUD 路由，引入唯一的 JS 文件）。
 - [`docs/spec/13-新增入口悬浮按钮.md`](docs/spec/13-新增入口悬浮按钮.md) —— **右下角悬浮「+」按钮**的权威源（哪个页面有、哪个没有、文案同步）。
+- [三阶段改造计划](docs/spec/14-三阶段改造计划.md) —— 任务清单、进度与验收标准。
 
 `docs/archive/` 是设计过程存档（早期更庞大、已作废的设计），只在想知道「为什么这样定」时翻。
 

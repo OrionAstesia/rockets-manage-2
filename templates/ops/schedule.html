@@ -27,7 +27,7 @@
       {% for flight in flights %}
       <tr>
         <td>{{ flight.planned_date|default_if_none:"未定" }}</td>
-        <td>{{ flight.name }}</td>
+        <td><a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.name }}</a></td>
         <td>
           <a href="{% url 'fleet:rocket_detail' flight.rocket.pk %}">{{ flight.rocket }}</a>
         </td>
@@ -42,8 +42,7 @@
 </div>
 {% else %}
 <div class="alert alert-secondary">
-  目前没有计划中的发射。到某个<a href="{% url 'core:save_list' %}">存档列表</a>进入存档，
-  在工作台里新增一条发射日志，状态选「计划中」并填上计划发射日期，它就会出现在这里。
+  目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「新增计划」安排发射。
 </div>
 {% endif %}
 {% endblock %}

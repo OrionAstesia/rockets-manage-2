@@ -14,6 +14,11 @@
     }
     /* 悬浮「+」会盖住表格最后一行，给内容区留出空间（文档 13 §2.6） */
     .app-main { padding-bottom: 5.5rem; }
+    .app-main article[id^="flight-"]:target {
+      scroll-margin-top: 1rem;
+      background-color: var(--bs-primary-bg-subtle, #cfe2ff);
+      box-shadow: inset 4px 0 var(--bs-primary, #0d6efd);
+    }
 
     /* 原生 dialog 元素自带遮罩与居中，但弹窗骨架的样式**全部由我们自己提供**：
        ① 不能给它加 Bootstrap 的 .modal 类 —— .modal{display:none} 是留给 div 版模态的

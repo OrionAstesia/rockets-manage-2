@@ -219,7 +219,7 @@ class SchedulePageTests(TestCase):
 
 
 class SaveListPagesTests(TestCase):
-    """文档 11 第 7.1 节：五类数据各自独立成页，每页只显示本存档的数据。"""
+    """存档主页和三个独立列表只显示本存档的数据。"""
 
     def setUp(self):
         self.save_a = Save.objects.create(name="存档 A")
@@ -243,9 +243,9 @@ class SaveListPagesTests(TestCase):
             name="B 的航天器", program=self.save_b, body=self.body,
         )
 
-    def test_all_five_pages_render(self):
+    def test_all_save_pages_render(self):
         for name in (
-            "save_rockets", "save_payloads", "save_sites", "save_spacecraft", "save_flights",
+            "save_rockets", "save_payloads", "save_sites", "save_home",
         ):
             with self.subTest(url_name=name):
                 response = self.client.get(reverse(f"ops:{name}", args=[self.save_a.pk]))
@@ -257,8 +257,7 @@ class SaveListPagesTests(TestCase):
         expectations = {
             "save_rockets": ("A 的火箭", "B 的火箭"),
             "save_sites": ("A 的发射场", "B 的发射场"),
-            "save_spacecraft": ("A 的航天器", "B 的航天器"),
-            "save_flights": ("A 的任务", "B 的任务"),
+            "save_home": ("A 的任务", "B 的任务"),
         }
         for name, (mine, others) in expectations.items():
             with self.subTest(url_name=name):
@@ -275,14 +274,14 @@ class SaveListPagesTests(TestCase):
 
     def test_spacecraft_page_shows_period_computed_live(self):
         # Kerbin 100 km 圆轨：sma = 700000（= 600 km 半径 + 100 km 高度）→ 1958.128 s
-        response = self.client.get(reverse("ops:save_spacecraft", args=[self.save_a.pk]))
+        response = self.client.get(reverse("ops:save_home", args=[self.save_a.pk]))
         self.assertContains(response, "1,958.1 s")
         self.assertContains(response, "0.0909 Kerbin 天")
 
     def test_spacecraft_period_is_dash_when_not_computable(self):
         Spacecraft.objects.create(name="A 的未知轨道", program=self.save_a, body=self.body)
-        response = self.client.get(reverse("ops:save_spacecraft", args=[self.save_a.pk]))
-        rows = {row["obj"].name: row["period"] for row in response.context["rows"]}
+        response = self.client.get(reverse("ops:save_home", args=[self.save_a.pk]))
+        rows = {craft.name: craft.period for craft in response.context["spacecraft"]}
         self.assertEqual(rows["A 的未知轨道"], "—")
         self.assertNotEqual(rows["A 的航天器"], "—")
 
@@ -295,8 +294,8 @@ class SaveListPagesTests(TestCase):
             name="三级失效任务", result_code=3,
             rocket=self.rocket_a, site=self.site_a, program=self.save_a,
         )
-        response = self.client.get(reverse("ops:save_flights", args=[self.save_a.pk]))
-        rows = {row["obj"].name: row["result"] for row in response.context["rows"]}
+        response = self.client.get(reverse("ops:save_home", args=[self.save_a.pk]))
+        rows = {flight.name: flight.result for flight in response.context["flights"]}
         self.assertEqual(rows["失败任务"], "失败")
         self.assertEqual(rows["三级失效任务"], "第 3 级失效")
         self.assertEqual(rows["A 的任务"], "—")
@@ -307,8 +306,7 @@ class SaveListPagesTests(TestCase):
             "save_rockets": "还没有火箭",
             "save_payloads": "还没有载荷",
             "save_sites": "还没有发射场",
-            "save_spacecraft": "还没有航天器",
-            "save_flights": "还没有发射日志",
+            "save_home": "还没有发射日志",
         }
         for name, text in expectations.items():
             with self.subTest(url_name=name):
@@ -318,7 +316,7 @@ class SaveListPagesTests(TestCase):
     def test_each_page_has_exactly_one_table(self):
         """拆页回归：一页只显示一张表（文档 11 §8.2）。"""
         for name in (
-            "save_rockets", "save_payloads", "save_sites", "save_spacecraft", "save_flights",
+            "save_rockets", "save_payloads", "save_sites",
         ):
             with self.subTest(url_name=name):
                 content = self.client.get(
@@ -339,7 +337,8 @@ class SaveListPagesTests(TestCase):
             reverse("ops:save_rockets", args=[self.save_a.pk])
         ).content.decode()
         subnav = content[content.index('class="bg-white border-bottom"'):content.index("<main")]
-        slugs = ("rockets", "payloads", "sites", "spacecraft", "flights")
+        self.assertIn(f'href="/saves/{self.save_a.pk}/"', subnav)
+        slugs = ("rockets", "payloads", "sites")
         for slug in slugs:
             with self.subTest(slug=slug):
                 self.assertIn(f'href="/saves/{self.save_a.pk}/{slug}/"', subnav)
@@ -412,7 +411,7 @@ class DialogProtocolTests(TestCase):
 
 
 class FlightLogCrudTests(TestCase):
-    """发射日志的弹窗增删改：POST 回列表页，靠 action 分流（文档 12 第 4 / 8 节）。"""
+    """发射日志弹窗提交到存档主页。"""
 
     def setUp(self):
         self.save = Save.objects.create(name="生涯存档")
@@ -421,22 +420,21 @@ class FlightLogCrudTests(TestCase):
         self.rocket = Rocket.objects.create(name="本存档火箭", program=self.save)
         self.other_rocket = Rocket.objects.create(name="别人家的火箭", program=self.other)
         self.site = Site.objects.create(name="本存档发射场", program=self.save, body=self.body)
-        self.url = reverse("ops:save_flights", args=[self.save.pk])
+        self.url = reverse("ops:save_home", args=[self.save.pk])
 
-    def payload(self, prefix="new", **overrides):
-        """按带前缀的表单字段名组装 POST 数据（和浏览器提交的一致）。"""
+    def payload(self, **overrides):
         data = {
             "name": "新任务", "state": FlightState.PLANNED, "planned_date": "2026-11-01",
             "actual_date": "", "rocket": self.rocket.pk, "payload": "", "site": self.site.pk,
             "crew_count": "0", "result_code": "", "rest_dv": "", "cost": "0", "detail": "",
         }
         data.update(overrides)
-        return {f"{prefix}-{key}": value for key, value in data.items()}
+        return data
 
-    def test_all_five_list_pages_render_without_program_field(self):
-        """五个列表页都带弹窗，且弹窗里没有「所属存档」字段（program 由页面带）。"""
+    def test_list_pages_render_without_program_field(self):
+        """弹窗里没有「所属存档」字段。"""
         for name in (
-            "save_rockets", "save_payloads", "save_sites", "save_spacecraft", "save_flights",
+            "save_rockets", "save_payloads", "save_sites",
         ):
             with self.subTest(url_name=name):
                 response = self.client.get(reverse(f"ops:{name}", args=[self.save.pk]))
@@ -444,10 +442,10 @@ class FlightLogCrudTests(TestCase):
                 self.assertNotContains(response, "所属存档")
 
     def test_date_inputs_render_as_native_date_type(self):
-        html = self.client.get(self.url).content.decode()
-        # 空列表页只有「新增」弹窗，里面是 planned_date / actual_date 两个日期字段
+        html = self.client.get(self.url, {"action": "create", "entity": "flight"}).content.decode()
+        # 「新增日志」弹窗，里面是 planned_date / actual_date 两个日期字段
         self.assertEqual(html.count('type="date"'), 2)
-        self.assertNotIn('type="text" name="new-planned_date"', html)
+        self.assertNotIn('type="text" name="planned_date"', html)
 
     def test_form_has_no_program_field(self):
         self.assertNotIn("program", FlightLogForm().fields)
@@ -459,7 +457,7 @@ class FlightLogCrudTests(TestCase):
 
     def test_create_flight_from_dialog(self):
         response = self.client.post(
-            self.url, {"action": "create", "prefix": "new", **self.payload()},
+            self.url, {"action": "create", "entity": "flight", **self.payload()},
         )
         self.assertRedirects(response, self.url)
         self.assertEqual(FlightLog.objects.get(name="新任务").program_id, self.save.pk)
@@ -468,7 +466,7 @@ class FlightLogCrudTests(TestCase):
         """模型 clean() 的规则要显示在弹窗里（200 + data-open），而不是 500 / 302。"""
         response = self.client.post(
             self.url,
-            {"action": "create", "prefix": "new",
+            {"action": "create", "entity": "flight",
              **self.payload(state=FlightState.LAUNCHED, actual_date="")},
         )
         self.assertEqual(response.status_code, 200)
@@ -482,8 +480,8 @@ class FlightLogCrudTests(TestCase):
         )
         response = self.client.post(
             self.url,
-            {"action": "update", "pk": flight.pk, "prefix": f"e{flight.pk}",
-             **self.payload(prefix=f"e{flight.pk}", name="改过的任务")},
+            {"action": "update", "pk": flight.pk, "entity": "flight",
+             **self.payload(name="改过的任务")},
         )
         self.assertRedirects(response, self.url)
         flight.refresh_from_db()
@@ -494,13 +492,10 @@ class FlightLogCrudTests(TestCase):
             name="要删的任务", rocket=self.rocket, site=self.site, program=self.save,
         )
         response = self.client.post(
-            self.url, {"action": "delete", "pk": flight.pk, "confirmed": "yes"},
+            self.url, {"action": "delete", "entity": "flight", "pk": flight.pk, "confirmed": "yes"},
         )
         self.assertRedirects(response, self.url)
         self.assertFalse(FlightLog.objects.filter(pk=flight.pk).exists())
-
-
-
 
 
 class SaveHomeTests(TestCase):
@@ -514,6 +509,56 @@ class SaveHomeTests(TestCase):
 
     def submit(self, action, **fields):
         return self.client.post(self.url, {"action": action, "pk": self.flight.pk, **fields})
+
+    def test_home_replaces_old_lists(self):
+        page = self.client.get(self.url)
+        for slug in ("flights", "spacecraft"):
+            path = f"{self.url}{slug}/"
+            self.assertNotContains(page, path)
+            self.assertEqual(self.client.get(path).status_code, 404)
+            self.assertEqual(self.client.post(path).status_code, 404)
+        schedule = self.client.get(reverse("ops:schedule"))
+        self.assertContains(schedule, f'href="{self.url}#flight-{self.flight.pk}">登月</a>')
+        self.assertContains(page, f'id="flight-{self.flight.pk}"')
+
+    def test_home_opens_only_the_selected_record_dialog(self):
+        craft = self.save.spacecraft.create(name="卫星", body=self.body)
+        home = self.client.get(self.url)
+        for entity, obj in (("flight", self.flight), ("spacecraft", craft)):
+            for action in ("create", "update", "delete"):
+                with self.subTest(entity=entity, action=action):
+                    query = f"?action={action}&entity={entity}"
+                    if action != "create":
+                        query += f"&pk={obj.pk}"
+                    self.assertContains(home, f'href="{query.replace("&", "&amp;")}"')
+                    page = self.client.get(self.url + query)
+                    self.assertContains(page, 'data-open="1"', count=1)
+                    self.assertContains(page, f'name="entity" value="{entity}"')
+                    self.assertNotContains(page, 'name="program"')
+                    if action == "delete":
+                        self.assertContains(page, f"「{obj.name}」")
+                        self.assertContains(page, 'name="confirmed" value="yes"')
+                    elif action == "update":
+                        self.assertContains(page, f'value="{obj.name}"')
+
+    def test_record_actions_are_save_scoped(self):
+        other = Save.objects.create(name="另一存档")
+        craft = self.save.spacecraft.create(name="卫星", body=self.body)
+        url = reverse("ops:save_home", args=[other.pk])
+        for entity, obj in (("flight", self.flight), ("spacecraft", craft)):
+            for action in ("update", "delete"):
+                params = {"action": action, "entity": entity, "pk": obj.pk, "confirmed": "yes"}
+                self.assertEqual(self.client.get(url, params).status_code, 404)
+                self.assertEqual(self.client.post(url, params).status_code, 404)
+            self.submit("delete", entity=entity, pk=obj.pk)
+            obj.refresh_from_db()
+
+    def test_deleting_log_preserves_linked_spacecraft(self):
+        self.submit("launch", result_code=0, actual_date="2026-12-01")
+        craft = self.save.spacecraft.create(name="卫星", body=self.body, source_flight=self.flight)
+        self.assertRedirects(self.submit("delete", entity="flight", confirmed="yes"), self.url)
+        craft.refresh_from_db()
+        self.assertIsNone(craft.source_flight_id)
 
     def test_home_routes_and_isolation(self):
         other = Save.objects.create(name="其他")
