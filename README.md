@@ -22,6 +22,8 @@
 
 ## 存档主页
 
+[Spec 14](docs/spec/14-三阶段改造计划.md) 第一阶段已完成（8/8）。旧存档升级后可运行 `python manage.py audit_flights`，只读核查火箭级序、发射日志及航天器来源。处理方法见[旧存档核查与修正](docs/spec/14-三阶段改造计划.md#旧存档核查与修正)。
+
 点击存档名称进入 `/saves/<pk>/`，也可用 `/saves/<存档名>/` 访问单段名称。数字优先匹配存档 ID。左侧按计划日期展示待发任务，随后展示历史记录。右侧列出在役和退役航天器，并可跳回来源任务。
 
 - 计划中可改期、取消或执行发射。已取消的计划可以恢复。
@@ -88,13 +90,16 @@ conda create -n rocket python=3.10 -y
 conda activate rocket
 pip install -r requirements.txt
 
-# 2. 初始化数据库（已有 db.sqlite3 可跳过）
+# 2. 初始化或升级数据库（已有存档也需执行迁移）
 python manage.py migrate
+python manage.py audit_flights          # 只读检查旧存档
+
+# 以下两行仅在首次初始化时按需执行
 python manage.py loaddata fixtures/bodies.json
 python manage.py createsuperuser        # 只在想用 /admin/ 兜底时才需要
 
 # 3. 运行与自测
-python manage.py test                   # 85 项，应全绿
+python manage.py test
 python manage.py runserver 127.0.0.1:8000
 ```
 

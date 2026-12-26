@@ -3,6 +3,7 @@
 级**直接挂火箭**（`RocketStage.rocket`），没有多态外键、没有双可空 FK。
 """
 
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -60,7 +61,9 @@ class RocketStage(models.Model):
         Rocket, verbose_name="所属火箭",
         on_delete=models.CASCADE, related_name="stages",
     )
-    stage_order = models.PositiveIntegerField("级序号")
+    stage_order = models.PositiveIntegerField(
+        "级序号", validators=[MinValueValidator(1, message="级序号必须从 1 开始。")]
+    )
     engine = models.ForeignKey(
         "parts.Engine", verbose_name="引擎",
         null=True, blank=True, on_delete=models.PROTECT, related_name="stages",

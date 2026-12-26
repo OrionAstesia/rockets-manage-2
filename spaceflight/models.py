@@ -1,7 +1,9 @@
 """发射场与在轨航天器（规格 §4.8–§4.9）。"""
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
+
+from ops.models import FlightState
 
 
 class CraftType(models.TextChoices):
@@ -106,9 +108,24 @@ class Spacecraft(models.Model):
     def __str__(self):
         return self.name
 
+    def source_error(self):
+        if not self.source_flight_id:
+            return None
+        try:
+            flight = self.source_flight
+        except ObjectDoesNotExist:
+            return "来源发射不存在。"
+        if self.program_id and flight.program_id != self.program_id:
+            return "来源发射必须属于当前存档。"
+        if flight.state != FlightState.LAUNCHED:
+            return "来源发射必须是已发射的任务。"
+        return None
+
     def clean(self):
-        """规格 §4.9 的三条校验。"""
+        """校验来源发射与轨道参数。"""
         errors = {}
+        if error := self.source_error():
+            errors["source_flight"] = error
         if self.sma is not None:
             radius = self.body.radius if self.body_id else None
             if radius is not None and self.sma <= radius:

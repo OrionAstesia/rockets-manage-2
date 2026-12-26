@@ -2,8 +2,10 @@
 
 import re
 from datetime import date
+from io import StringIO
 
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
@@ -12,7 +14,7 @@ from core.models import Body
 from fleet.models import Payload, Rocket, RocketStage
 from spaceflight.models import Site, Spacecraft
 
-from .forms import FlightLogForm
+from .forms import FlightLogForm, LaunchForm
 from .models import FlightLog, FlightState, GameMode, Save
 
 
@@ -462,6 +464,51 @@ class FlightLogCrudTests(TestCase):
         self.assertRedirects(response, self.url)
         self.assertEqual(FlightLog.objects.get(name="新任务").program_id, self.save.pk)
 
+    def test_log_and_launch_check_real_stage_numbers_not_stage_count(self):
+        self.rocket.stages.create(stage_order=1)
+        self.rocket.stages.create(stage_order=3)
+        self.other_rocket.stages.create(stage_order=2)
+        flight = self.save.flights.create(name="测试", rocket=self.rocket, site=self.site)
+        for code, valid in ((-1, True), (1, True), (2, False), (3, True), (4, False)):
+            with self.subTest(code=code):
+                data = self.payload(state=FlightState.FAILED, actual_date="2026-11-01", result_code=code)
+                self.assertEqual(FlightLogForm(data, program=self.save).is_valid(), valid)
+                self.assertEqual(LaunchForm(data, flight=flight).is_valid(), valid)
+
+    def test_changing_rocket_rechecks_failed_stage_and_keeps_input(self):
+        self.rocket.stages.create(stage_order=3)
+        other = self.save.rockets.create(name="另一个型号")
+        flight = self.save.flights.create(
+            name="旧任务", state=FlightState.FAILED, rocket=self.rocket, site=self.site,
+            actual_date=date(2026, 11, 1), result_code=3,
+        )
+        data = self.payload(state="FAILED", actual_date="2026-11-01", result_code=3,
+                            rocket=other.pk, detail="保留备注")
+        response = self.client.post(self.url, {"action": "update", "entity": "flight", "pk": flight.pk, **data})
+        self.assertContains(response, "所选火箭没有第 3 级")
+        self.assertContains(response, "保留备注")
+        self.assertContains(response, 'data-open="1"')
+        flight.refresh_from_db()
+        self.assertEqual(flight.rocket, self.rocket)
+
+    def test_audit_reports_conflicts_without_rewriting_history(self):
+        old = self.save.flights.create(name="旧计划", rocket=self.rocket, site=self.site,
+                                       actual_date=date(2026, 1, 1), result_code=0)
+        self.save.flights.create(name="缺失结果", state="LAUNCHED", rocket=self.rocket,
+                                 site=self.site, actual_date=date(2026, 2, 1))
+        self.save.flights.create(name="异常级序", state="FAILED", rocket=self.rocket,
+                                 site=self.site, result_code=8)
+        self.save.spacecraft.create(name="来源未发射", source_flight=old, body=self.body)
+        self.other.spacecraft.create(name="跨存档来源", source_flight=old, body=self.body)
+        before = list(FlightLog.objects.order_by("pk").values()), list(Spacecraft.objects.values())
+        output = StringIO()
+        call_command("audit_flights", stdout=output)
+        for text in ("尚未执行的任务不能有实际发射日期", "尚未执行的任务不能有结果",
+                     "未记录结果", "没有第 8 级", "必须填写实际发射日期", "来源发射必须属于当前存档",
+                     "来源发射必须是已发射的任务", "5 条记录待人工确认"):
+            self.assertIn(text, output.getvalue())
+        self.assertEqual(before, (list(FlightLog.objects.order_by("pk").values()), list(Spacecraft.objects.values())))
+
     def test_create_flight_invalid_state_date_reopens_dialog(self):
         """模型 clean() 的规则要显示在弹窗里（200 + data-open），而不是 500 / 302。"""
         response = self.client.post(
@@ -610,6 +657,16 @@ class SaveHomeTests(TestCase):
         self.assertRedirects(self.submit("restore"), self.url)
         self.flight.refresh_from_db()
         self.assertEqual(self.flight.state, FlightState.PLANNED)
+        self.assertIsNone(self.flight.actual_date)
+
+    def test_quick_actions_do_not_overwrite_conflicting_history(self):
+        self.flight.result_code = 2
+        self.flight.save()
+        self.submit("launch", result_code=0, actual_date="2026-12-01")
+        self.submit("cancel")
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.state, FlightState.PLANNED)
+        self.assertEqual(self.flight.result_code, 2)
         self.assertIsNone(self.flight.actual_date)
 
     def test_failure_retry_keeps_history(self):

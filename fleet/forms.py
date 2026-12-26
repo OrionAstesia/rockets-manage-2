@@ -43,6 +43,7 @@ class StageForm(BaseModelForm):
 
     def __init__(self, *args, rocket=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["stage_order"].widget.attrs["min"] = 1
         self.fields.pop("rocket", None)               # 不显示、也不接受用户提交
         if rocket is not None:
             self.instance.rocket = rocket

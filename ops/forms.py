@@ -19,6 +19,10 @@ class FlightLogForm(ProgramScopedFormMixin, BaseModelForm):
             "rocket", "payload", "site",
             "crew_count", "result_code", "rest_dv", "cost", "detail",
         ]
+        help_texts = {
+            "result_code": "未执行或历史结果不详时留空。0 表示成功，-1 表示载荷或设计失败，"
+                           "正整数必须是所选火箭实际存在的失效级序。"
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -27,6 +31,7 @@ class FlightLogForm(ProgramScopedFormMixin, BaseModelForm):
             self.fields["rocket"].queryset = program.rockets.all()
             self.fields["payload"].queryset = program.payloads.all()
             self.fields["site"].queryset = program.sites.all()
+
 
 class PlanForm(FlightLogForm):
     class Meta(FlightLogForm.Meta):
@@ -56,8 +61,7 @@ class LaunchForm(forms.Form):
 
     def __init__(self, *args, flight, **kwargs):
         super().__init__(*args, initial={"detail": flight.detail}, **kwargs)
-        stages = flight.rocket.stages.filter(stage_order__gt=0).values_list("stage_order", flat=True)
         self.fields["result_code"].choices = [
             ("", "请选择结果"), (0, "成功"), (-1, "任务失败（载荷或设计问题）"),
-            *((n, f"第 {n} 级失效") for n in stages),
+            *((n, f"第 {n} 级失效") for n in flight.failure_stage_orders()),
         ]

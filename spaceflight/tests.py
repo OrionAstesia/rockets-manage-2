@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Body
+from fleet.models import Rocket
 from ops.models import Save
 
 from .forms import SiteForm, SpacecraftForm
@@ -130,6 +131,36 @@ class SpaceflightDialogTests(TestCase):
     def test_forms_do_not_expose_program(self):
         self.assertNotIn("program", SiteForm().fields)
         self.assertNotIn("program", SpacecraftForm().fields)
+
+    def test_legacy_source_must_be_corrected_or_explicitly_cleared(self):
+        rocket = Rocket.objects.create(name="火箭", program=self.save)
+        site = self.save.sites.create(name="基地", body=self.body)
+        flight = self.save.flights.create(name="待发", rocket=rocket, site=site)
+        craft = self.save.spacecraft.create(name="旧探测器", body=self.body, source_flight=flight)
+        with self.assertRaises(ValidationError) as error:
+            craft.clean()
+        self.assertIn("source_flight", error.exception.message_dict)
+        data = {"entity": "spacecraft", "action": "update", "pk": craft.pk, **self.craft_data()}
+        response = self.client.post(self.craft_url, data)
+        self.assertContains(response, "请选择有效来源或确认清除旧来源")
+        craft.refresh_from_db()
+        self.assertEqual(craft.source_flight, flight)
+        self.assertRedirects(self.client.post(self.craft_url, {**data, "clear_source": "on"}), self.craft_url)
+        craft.refresh_from_db()
+        self.assertIsNone(craft.source_flight_id)
+
+    def test_source_flight_must_be_launched_in_this_save(self):
+        for program, state in ((self.save, "FAILED"), (self.save, "CANCELLED"),
+                               (Save.objects.create(name="其他"), "LAUNCHED")):
+            with self.subTest(state=state):
+                rocket = program.rockets.create(name=state)
+                site = program.sites.create(name=state, body=self.body)
+                flight = program.flights.create(name=state, rocket=rocket, site=site, state=state)
+                craft = Spacecraft(program=self.save, body=self.body, source_flight=flight)
+                with self.assertRaises(ValidationError):
+                    craft.clean()
+                form = SpacecraftForm(self.craft_data(source_flight=flight.pk), program=self.save)
+                self.assertIn("source_flight", form.errors)
 
     def test_create_site_from_dialog(self):
         response = self.client.post(

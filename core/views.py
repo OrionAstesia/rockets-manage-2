@@ -134,7 +134,7 @@ class DialogCrudMixin:
         if not form.is_valid():
             # 校验失败**不能 redirect**：否则弹窗里的错误与用户输入全丢（文档 12 第 4.3 节）
             self.bound_form = form
-            self.open_dialog = action
+            self.open_dialog = "edit" if action == "update" else "create"
             self.open_pk = instance.pk if instance else None
             self.refresh_object_list()
             return self.render_to_response(self.get_context_data())

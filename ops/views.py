@@ -3,6 +3,7 @@
 from datetime import date
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db.models import Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -195,6 +196,12 @@ class SaveHomeView(TemplateView):
             flight = self.get_target(self.save.flights, params)
             if flight.state != state:
                 messages.error(self.request, "任务状态已变化，请重新选择操作。")
+                return redirect("ops:save_home", self.save.pk)
+            # 快捷操作只更新部分字段，不应覆盖旧存档中尚未核实的执行信息。
+            try:
+                flight.clean()
+            except ValidationError as exc:
+                messages.error(self.request, f"请先编辑日志「{flight.name}」核对数据。{' '.join(exc.messages)}")
                 return redirect("ops:save_home", self.save.pk)
             title = f"{label} · {flight.name}"
             form = self.action_form(action, flight, data)

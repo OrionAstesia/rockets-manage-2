@@ -56,7 +56,12 @@
     <tbody>
       {% for row in stage_rows reversed %}
       <tr>
-        <td>第 {{ row.stage_order }} 级</td>
+        <td>
+          第 {{ row.stage_order }} 级
+          {% if row.stage_order < 1 %}
+            <div class="text-danger small">旧级序无效，请核对后编辑为正整数。</div>
+          {% endif %}
+        </td>
         <td>
           {% if row.stage.engine %}
             {{ row.stage.engine }}{% if row.stage.engine_count > 1 %} ×{{ row.stage.engine_count }}{% endif %}

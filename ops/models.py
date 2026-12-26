@@ -4,8 +4,10 @@
 航天器、发射日志全部通过必填外键挂在某个存档下（删存档即 CASCADE 清空其内容）。
 """
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models, transaction
+
+from fleet.models import RocketStage
 
 
 class GameMode(models.TextChoices):
@@ -103,9 +105,25 @@ class FlightLog(models.Model):
     def __str__(self):
         return self.name
 
+    def failure_stage_orders(self):
+        """只认这枚火箭实际存在的正级序，级序可以不连续。"""
+        return RocketStage.objects.filter(
+            rocket_id=self.rocket_id, stage_order__gte=1
+        ).values_list("stage_order", flat=True)
+
     def clean(self):
         """确保执行日期、任务结果和关联航天器与状态一致。"""
         errors = {}
+        for field in ("rocket", "payload", "site"):
+            if not self.program_id or not getattr(self, f"{field}_id"):
+                continue
+            try:
+                related = getattr(self, field)
+            except ObjectDoesNotExist:
+                errors[field] = "关联记录不存在。"
+                continue
+            if related.program_id != self.program_id:
+                errors[field] = "请选择当前存档中的记录。"
         if self.state in (FlightState.PLANNED, FlightState.CANCELLED):
             if self.actual_date is not None:
                 errors["actual_date"] = "尚未执行的任务不能有实际发射日期。"
@@ -121,5 +139,8 @@ class FlightLog(models.Model):
             errors["actual_date"] = "「已发射」或「发射失败」必须填写实际发射日期。"
         if self.result_code is not None and self.result_code < -1:
             errors["result_code"] = "结果编码只能是 -1（失败）、0（成功）或正整数（第 n 级失效）。"
+        if self.state == FlightState.FAILED and (self.result_code or 0) > 0 and self.rocket_id:
+            if self.result_code not in self.failure_stage_orders():
+                errors["result_code"] = f"所选火箭没有第 {self.result_code} 级，请核对火箭和失效级序。"
         if errors:
             raise ValidationError(errors)

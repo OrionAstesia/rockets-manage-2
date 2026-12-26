@@ -322,6 +322,28 @@ class StageDialogTests(TestCase):
     def test_first_stage_suggestion_starts_at_one(self):
         self.assertEqual(StageForm(rocket=self.rocket).initial["stage_order"], 1)
 
+    def test_zero_stage_rejected_on_create_and_edit(self):
+        stage = self.rocket.stages.create(stage_order=2)
+        for action, prefix in (("create", "new"), ("update", f"e{stage.pk}")):
+            with self.subTest(action=action):
+                response = self.client.post(self.url, {
+                    "action": action, "prefix": prefix, "pk": stage.pk,
+                    **self.stage_payload(prefix=prefix, order=0),
+                })
+                self.assertContains(response, "级序号必须从 1 开始。")
+                self.assertContains(response, 'data-open="1"', count=1)
+                self.assertContains(response, f'name="{prefix}-stage_order" value="0"')
+        self.assertEqual(list(self.rocket.stages.values_list("stage_order", flat=True)), [2])
+
+    def test_sqlite_rejects_zero_stage_even_when_forms_are_bypassed(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.rocket.stages.create(stage_order=0)
+        stage = self.rocket.stages.create(stage_order=1)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.rocket.stages.update(stage_order=0)
+        stage.refresh_from_db()
+        self.assertEqual(stage.stage_order, 1)
+
     def test_duplicate_stage_order_reopens_dialog_with_chinese_error(self):
         """重复序号要给中文提示并让弹窗重新打开，而不是 IntegrityError 500。"""
         RocketStage.objects.create(rocket=self.rocket, stage_order=1, structure_mass=0.1)
