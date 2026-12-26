@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>航天器分类图标 · KSP 航天计划</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--page:#090f19;--surface:#111b2b;--hover:#162438;--stroke:#243348;--grid:#24364a;--fg:#edf4fc;--muted:#a0afc3;--accent:#66e4ee;--select:#102e3d;--ink:#061a25;--light:#8bf1f9;--size:36px;--mono:ui-monospace,Consolas,"Courier New",monospace}
+:root.light{color-scheme:light;--page:#eff4f8;--surface:white;--hover:#eef5fa;--stroke:#cfdae5;--grid:#dae6ee;--fg:#11243a;--muted:#506579;--accent:#036879;--select:#ddf5fa;--light:#075764;--ink:white}
+body{margin:0;background:var(--page);color:var(--fg);font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+button,a{color:inherit;font:inherit;touch-action:manipulation;cursor:pointer;text-decoration:none}
+button{border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+svg{display:block;flex:none}
+.wrap{width:min(1160px,92%);margin:auto}
+.flex,.btn,nav,.count,.tools,.options,.tile,.sizes,.detail,.example,.tabs,.range,.actions,.mark{display:flex;align-items:center}
+header{border-bottom:1px solid var(--stroke)}
+nav{height:68px;justify-content:space-between}
+.mark{font-weight:600;gap:11px;letter-spacing:.3px;font-size:16px}
+.mark>svg{color:var(--accent)}
+.mark span{font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted);border-left:1px solid var(--stroke);padding-left:18px;margin-left:7px}
+.btn{gap:8px;justify-content:center;border-radius:8px;background:var(--surface);border:1px solid var(--stroke);padding:8px 14px;font-weight:500;font-size:14px;white-space:nowrap}
+.btn:hover,.tile:hover{background:var(--hover);border-color:var(--muted)}
+.primary{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:600}
+.primary:hover{background:var(--light);border-color:transparent}
+.tools,.actions{gap:10px}
+#theme{width:39px;height:39px;padding:0}
+.light .sun,html:not(.light) .moon{display:none}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:#0b182a;color:#f3f8ff;border:1px solid #263a51;border-radius:16px;margin:26px 0 24px;padding:32px 36px;min-height:176px}
+.light .hero{border-color:#1b334a}
+.sky{position:absolute;z-index:-1;right:0;top:0;height:100%;width:auto}
+.kicker{font:600 12px/1.5 var(--mono);letter-spacing:2.1px;color:#76e4ed;display:flex;align-items:center;gap:10px}
+.kicker:before{content:'';width:25px;height:2px;background:currentColor}
+h1{margin:10px 0 12px;font-size:clamp(27px,3.2vw,38px);line-height:1.25;letter-spacing:1.4px;font-weight:650}
+.spec{display:flex;align-items:center;flex-wrap:wrap;color:#bfcee0;font:14px/1.5 var(--mono);gap:10px}
+.spec b{font:inherit;color:#617792}
+.options{justify-content:space-between;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+.tabs{gap:4px;padding:4px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface)}
+.tabs button{display:flex;align-items:center;gap:9px;color:var(--muted);padding:6px 15px;min-height:34px;border-radius:6px}
+.tabs button:hover{color:var(--fg)}
+.tabs [aria-pressed=true]{color:var(--accent);background:var(--select);font-weight:600}
+.count{font:12px var(--mono);color:inherit;opacity:.86}
+.range{gap:12px;color:var(--muted);font-size:13px}
+.range output{font:14px var(--mono);min-width:43px;color:var(--fg)}
+input[type=range]{accent-color:var(--accent);width:114px;cursor:pointer}
+#gallery{display:grid;gap:12px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tile{position:relative;flex-direction:column;justify-content:center;gap:13px;min-height:114px;background:var(--surface);border:1px solid var(--stroke);border-radius:12px;color:var(--fg);transition:background .13s,border-color .13s}
+.tile svg{width:var(--size);height:var(--size)}
+.tile span{color:var(--muted);font-size:14px;line-height:1.3}
+.tile[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--select)}
+.tile[aria-pressed=true] span{color:inherit}
+.tile[aria-pressed=true]:after{content:'';position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tile:hover span{color:inherit}
+.detail{gap:26px;border:1px solid var(--stroke);background:var(--surface);border-radius:14px;margin-top:22px;padding:24px 28px;min-height:204px}
+.compare,.sizes{display:flex;align-items:center;justify-content:center}
+.compare{gap:14px;flex:none}
+.example{flex-direction:column;gap:8px}
+.example>span{font-size:12px;color:var(--muted)}
+.source,.drawing{height:110px;width:110px;display:grid;place-items:center;border:1px solid var(--stroke);border-radius:10px;background:var(--page)}
+.source div{background-image:url('../png-review/sources/Screenshots/screenshot6.png');background-size:3840px 2160px;width:64px;height:60px;border-radius:4px}
+.drawing{color:var(--accent);background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);background-size:13.5px 13.5px}
+.compare>svg{color:var(--muted);margin-bottom:26px}
+.info{flex:1;min-width:0;padding-left:28px;border-left:1px solid var(--stroke)}
+h2{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:21px;margin:0;line-height:1.4}
+code{font:12px var(--mono);letter-spacing:1px;color:var(--accent);background:var(--select);padding:4px 8px;border-radius:5px}
+#file{display:block;margin-top:4px;color:var(--muted);font:13px var(--mono)}
+.sizes{justify-content:start;align-items:end;gap:clamp(14px,2.3vw,32px);margin-top:16px}
+.sizes .example{gap:8px;min-width:34px}
+.sizes span{font:12px var(--mono)}
+.exports{width:264px;flex:none}
+.exports .range{justify-content:space-between;gap:7px;margin-bottom:20px}
+.exports input{width:110px}
+.exports .range output{min-width:29px;text-align:right}
+.actions>*{flex:1}
+footer{display:flex;justify-content:space-between;gap:14px;color:var(--muted);font-size:12px;padding:18px 0 26px;flex-wrap:wrap}
+footer a:hover{color:var(--accent)}
+#toast{position:fixed;z-index:3;bottom:28px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--ink);font-weight:600;border-radius:9px;padding:10px 18px;box-shadow:0 10px 35px #0003}
+[hidden]{display:none!important}
+@media(max-width:1050px){.detail{flex-wrap:wrap}.exports{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--stroke);padding-top:16px}.exports .range{margin:0}.hero{padding-left:26px}.sky{right:-75px}}
+@media(max-width:830px){#gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b182a 10%,transparent)}.sky{z-index:-2;right:-130px}.detail{padding:18px;gap:18px}.info{padding-left:18px}.sizes{gap:12px}.source,.drawing{width:90px;height:90px}.drawing{background-size:11px 11px}.compare{gap:8px}.tile{min-height:100px}}
+@media(max-width:655px){.mark span{display:none}.mark{font-size:14px;gap:6px}.btn{padding:8px 10px;font-size:13px}.tools{gap:6px}.hero{padding:22px 18px;margin:16px 0;min-height:142px}.sky{right:-132px;opacity:.65}.hero:before{background:linear-gradient(90deg,#0b182a 5%,transparent)}.kicker{font-size:10px}.spec{font-size:12px;gap:6px}.tabs{width:100%;justify-content:space-around}.tabs button{padding:7px 9px;justify-content:center;flex:1;white-space:nowrap}.range{width:100%}.range input{flex:1;min-width:50px}.tile span{font-size:12px}.tile{gap:10px;min-height:90px}.tile[aria-pressed=true]:after{right:6px;top:6px}.detail{flex-direction:column;align-items:stretch}.info{border:none;padding:0}.sizes{justify-content:space-between}.exports{flex-direction:column}.actions{width:100%}.compare{gap:20px}.source,.drawing{height:110px;width:110px}.drawing{background-size:13.5px 13.5px}.info h2{font-size:19px}.exports .range{gap:16px}nav{height:58px}#gallery{gap:7px}.options{gap:10px;margin-bottom:10px}}
+@media(max-width:365px){#gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.mark{font-size:12px}.compare{gap:8px}.tabs button{padding:6px}.actions{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="图标工具">
+<div class="mark">
+<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="18" r="11"/><ellipse cx="18" cy="18" rx="18" ry="5.2" transform="rotate(-33 18 18)"/><circle cx="27" cy="7" r="3.3" fill="currentColor" stroke="var(--page)"/></svg>
+KSP 航天计划<span>图标预览</span>
+</div>
+<div class="tools">
+<button class="btn" id="theme" title="切换深浅主题" aria-label="切换浅色主题">
+<svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+</button>
+<a class="btn primary" id="pack" href="./space-icons.zip" download>
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+下载图标包</a>
+</div></nav></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="heading">
+<div class="kicker">TRACKING STATION</div>
+<h1 id="heading">航天器分类图标</h1>
+<div class="spec">Tabler Outline <b>/</b> 24 × 24 <b>/</b> SVG</div>
+<svg class="sky" aria-hidden="true" viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="lit"><stop stop-color="#235a75"/><stop offset="1" stop-color="#0b182a"/></radialGradient>
+ <linearGradient id="fade"><stop stop-color="#0b182a"/><stop offset=".38" stop-color="#0b182a" stop-opacity="0"/></linearGradient>
+ <linearGradient id="earth" x1=".7" y1=".01" x2=".8" y2=".82"><stop stop-color="#277293"/><stop offset=".35" stop-color="#154467"/><stop offset="1" stop-color="#0b203e"/></linearGradient>
+ <linearGradient id="rim" x2="1" y2="0"><stop stop-color="#277293"/><stop offset=".57" stop-color="#84f6ff"/><stop offset="1" stop-color="#468db8"/></linearGradient>
+ <linearGradient id="foil" x2=".2" y2=".9"><stop stop-color="#3989a8"/><stop offset="1" stop-color="#1a405d"/></linearGradient>
+ <linearGradient id="hull" x2=".15" y2=".99"><stop stop-color="#e2fcff"/><stop offset=".53" stop-color="#98d4e0"/><stop offset=".54" stop-color="#39738f"/><stop offset="1" stop-color="#173952"/></linearGradient>
+ <filter id="blur" x="-.2" y="-.5" width="1.4" height="2"><feGaussianBlur stdDeviation="7"/></filter>
+ <path id="rimpath" d="M226 205Q431 35 735 89"/>
+ <clipPath id="limb"><path d="M226 205Q431 35 735 89V210H226Z"/></clipPath>
+ <g id="panel">
+   <path d="M-27 -6h-14v12h14" stroke="#93c5d6" stroke-width="1.4" fill="#275c72"/>
+   <path d="M-44-17h-66V-1h66zm0 20h-66V19h66z" stroke="#9ae5f0" stroke-width="1.25" fill="url(#foil)"/>
+   <path d="M-44-9h-66m0 20h66M-55-17v16m-11 0v-16m-11 0v16m-11 0v-16m-11 0v16M-55 3v16m-11 0V3m-11 0v16m-11 0V3m-11 0v16" stroke="#85d7f3" stroke-width=".8"/>
+   <path d="M-43-16v34m-1-17h-65" stroke="#bedce6" stroke-width="1.6"/>
+   <rect x="-43" y="-7" width="6" height="16" rx="1" fill="url(#hull)" stroke="#08172a"/>
+ </g>
+</defs>
+<ellipse cx="488" cy="108" rx="385" ry="185" fill="url(#lit)" opacity=".69"/>
+<g fill="#bdeaff"><circle cx="0.5" cy="65.6" r="0.28" opacity="0.23"/><circle cx="56.9" cy="104.8" r="0.36" opacity="0.79"/><circle cx="606.2" cy="155.0" r="0.28" opacity="0.80"/><circle cx="78.6" cy="45.0" r="0.28" opacity="0.77"/><circle cx="62.5" cy="130.3" r="0.28" opacity="0.37"/><circle cx="173.0" cy="100.2" r="0.33" opacity="0.51"/><circle cx="383.2" cy="95.6" r="0.56" opacity="0.51"/><circle cx="73.8" cy="164.1" r="0.47" opacity="0.66"/><circle cx="476.1" cy="83.1" r="0.29" opacity="0.82"/><circle cx="332.3" cy="18.5" r="0.28" opacity="0.41"/><circle cx="157.4" cy="64.8" r="1.12" opacity="0.79"/><circle cx="172.3" cy="149.8" r="0.33" opacity="0.27"/><circle cx="450.7" cy="4.1" r="0.28" opacity="0.87"/><circle cx="249.1" cy="151.4" r="0.76" opacity="0.66"/><circle cx="520.2" cy="68.3" r="0.39" opacity="0.69"/><circle cx="26.5" cy="76.5" r="0.44" opacity="0.93"/><circle cx="528.5" cy="78.1" r="0.28" opacity="0.56"/><circle cx="63.8" cy="167.8" r="0.28" opacity="0.23"/><circle cx="32.4" cy="161.8" r="0.81" opacity="0.67"/><circle cx="321.0" cy="127.4" r="0.49" opacity="0.46"/><circle cx="578.5" cy="141.2" r="0.40" opacity="0.71"/><circle cx="436.8" cy="31.9" r="0.29" opacity="0.29"/><circle cx="673.8" cy="94.6" r="1.10" opacity="0.78"/><circle cx="706.8" cy="44.6" r="0.47" opacity="0.56"/><circle cx="522.3" cy="18.4" r="0.31" opacity="0.18"/><circle cx="359.7" cy="177.2" r="1.32" opacity="0.75"/><circle cx="319.3" cy="132.4" r="0.36" opacity="0.23"/><circle cx="169.2" cy="154.3" r="0.83" opacity="0.41"/><circle cx="92.9" cy="131.3" r="0.70" opacity="0.26"/><circle cx="12.9" cy="179.8" r="0.29" opacity="0.35"/><circle cx="392.7" cy="146.0" r="0.30" opacity="0.89"/><circle cx="373.7" cy="130.1" r="0.28" opacity="0.58"/><circle cx="3.0" cy="152.8" r="0.34" opacity="0.37"/><circle cx="93.4" cy="8.4" r="0.30" opacity="0.50"/><circle cx="692.7" cy="156.3" r="0.29" opacity="0.53"/><circle cx="333.8" cy="145.5" r="0.30" opacity="0.88"/><circle cx="305.8" cy="76.3" r="0.32" opacity="0.22"/><circle cx="496.9" cy="165.7" r="0.53" opacity="0.41"/><circle cx="601.3" cy="139.9" r="0.28" opacity="0.26"/><circle cx="646.8" cy="39.2" r="0.37" opacity="0.53"/><circle cx="211.0" cy="141.2" r="0.50" opacity="0.22"/><circle cx="473.8" cy="136.3" r="0.28" opacity="0.42"/><circle cx="45.3" cy="102.5" r="0.32" opacity="0.34"/><circle cx="471.7" cy="44.4" r="0.61" opacity="0.41"/><circle cx="559.0" cy="126.1" r="0.53" opacity="0.78"/><circle cx="607.2" cy="92.9" r="0.28" opacity="0.60"/><circle cx="180.9" cy="42.0" r="1.00" opacity="0.49"/><circle cx="363.4" cy="165.7" r="0.31" opacity="0.59"/><circle cx="310.3" cy="153.1" r="0.28" opacity="0.50"/><circle cx="304.3" cy="85.9" r="0.31" opacity="0.56"/><circle cx="542.6" cy="1.3" r="0.80" opacity="0.71"/><circle cx="13.7" cy="35.2" r="0.43" opacity="0.43"/><circle cx="513.2" cy="165.4" r="0.29" opacity="0.46"/><circle cx="258.2" cy="107.3" r="0.66" opacity="0.36"/><circle cx="190.1" cy="74.6" r="0.67" opacity="0.78"/><circle cx="203.7" cy="62.8" r="0.46" opacity="0.24"/><circle cx="43.8" cy="172.9" r="0.74" opacity="0.23"/><circle cx="538.3" cy="29.4" r="0.34" opacity="0.67"/><circle cx="93.1" cy="15.2" r="0.32" opacity="0.14"/><circle cx="184.6" cy="166.7" r="0.61" opacity="0.44"/><circle cx="611.6" cy="60.2" r="1.17" opacity="0.80"/><circle cx="230.6" cy="158.9" r="1.09" opacity="0.49"/><circle cx="188.8" cy="168.6" r="0.28" opacity="0.21"/><circle cx="493.5" cy="66.5" r="0.28" opacity="0.35"/><circle cx="109.7" cy="175.1" r="0.31" opacity="0.64"/><circle cx="453.4" cy="161.7" r="1.01" opacity="0.69"/><circle cx="579.7" cy="32.4" r="0.28" opacity="0.20"/><circle cx="440.0" cy="98.9" r="0.41" opacity="0.20"/><circle cx="458.8" cy="55.1" r="0.28" opacity="0.70"/><circle cx="18.0" cy="123.0" r="0.66" opacity="0.56"/><circle cx="165.4" cy="11.5" r="0.28" opacity="0.48"/><circle cx="668.2" cy="9.8" r="0.87" opacity="0.48"/><circle cx="351.4" cy="112.8" r="0.96" opacity="0.80"/><circle cx="614.9" cy="31.3" r="1.20" opacity="0.58"/><circle cx="443.5" cy="119.4" r="0.36" opacity="0.71"/><circle cx="317.2" cy="139.8" r="1.14" opacity="0.57"/><circle cx="216.8" cy="41.8" r="0.32" opacity="0.91"/><circle cx="557.0" cy="7.0" r="0.61" opacity="0.50"/><circle cx="48.0" cy="48.8" r="1.29" opacity="0.20"/><circle cx="316.8" cy="35.8" r="0.53" opacity="0.83"/><circle cx="317.4" cy="61.7" r="0.39" opacity="0.70"/><circle cx="512.1" cy="123.0" r="0.29" opacity="0.37"/><circle cx="496.9" cy="89.9" r="0.32" opacity="0.78"/><circle cx="670.0" cy="1.0" r="0.70" opacity="0.50"/><circle cx="180.0" cy="64.2" r="0.73" opacity="0.83"/><circle cx="104.9" cy="101.9" r="0.31" opacity="0.53"/><circle cx="534.0" cy="145.2" r="0.31" opacity="0.44"/><circle cx="160.9" cy="50.5" r="0.52" opacity="0.27"/><circle cx="548.3" cy="167.4" r="0.69" opacity="0.25"/><circle cx="702.4" cy="57.4" r="1.10" opacity="0.26"/><circle cx="673.4" cy="73.0" r="0.77" opacity="0.49"/><circle cx="239.2" cy="50.0" r="0.28" opacity="0.29"/><circle cx="137.0" cy="60.1" r="0.29" opacity="0.81"/><circle cx="573.3" cy="13.7" r="0.28" opacity="0.50"/><circle cx="380.3" cy="7.9" r="0.72" opacity="0.67"/><circle cx="144.9" cy="70.9" r="0.30" opacity="0.83"/><circle cx="64.5" cy="72.0" r="0.50" opacity="0.55"/><circle cx="234.0" cy="163.9" r="0.51" opacity="0.29"/><circle cx="17.0" cy="107.3" r="1.24" opacity="0.73"/><circle cx="201.6" cy="24.9" r="0.55" opacity="0.37"/><circle cx="186.3" cy="166.5" r="1.18" opacity="0.68"/><circle cx="450.3" cy="62.5" r="0.64" opacity="0.91"/><circle cx="350.4" cy="28.1" r="0.99" opacity="0.75"/><circle cx="688.9" cy="167.9" r="0.71" opacity="0.30"/><circle cx="454.2" cy="11.8" r="0.28" opacity="0.88"/><circle cx="537.2" cy="164.4" r="1.25" opacity="0.84"/><circle cx="688.7" cy="23.3" r="0.99" opacity="0.43"/><circle cx="276.8" cy="56.0" r="0.28" opacity="0.24"/><circle cx="285.9" cy="138.1" r="1.28" opacity="0.26"/><circle cx="342.3" cy="136.7" r="0.40" opacity="0.16"/><circle cx="113.8" cy="83.2" r="0.94" opacity="0.47"/><circle cx="245.1" cy="92.8" r="0.41" opacity="0.70"/><circle cx="17.0" cy="131.0" r="0.28" opacity="0.81"/><circle cx="688.0" cy="122.2" r="0.46" opacity="0.77"/><circle cx="411.6" cy="62.5" r="0.56" opacity="0.85"/><circle cx="302.8" cy="72.7" r="1.30" opacity="0.54"/><circle cx="224.7" cy="85.3" r="0.78" opacity="0.59"/><circle cx="680.0" cy="125.8" r="0.62" opacity="0.47"/><circle cx="405.7" cy="97.5" r="0.32" opacity="0.62"/><circle cx="536.5" cy="111.1" r="0.30" opacity="0.62"/><circle cx="441.6" cy="89.0" r="0.79" opacity="0.58"/><circle cx="325.9" cy="58.9" r="0.82" opacity="0.55"/><circle cx="573.6" cy="53.4" r="1.32" opacity="0.48"/><circle cx="112.8" cy="13.8" r="0.28" opacity="0.47"/><circle cx="478.4" cy="150.6" r="1.01" opacity="0.42"/><circle cx="682.6" cy="165.2" r="0.28" opacity="0.91"/><circle cx="272.0" cy="107.5" r="1.17" opacity="0.15"/><circle cx="339.4" cy="40.9" r="0.71" opacity="0.32"/><circle cx="364.2" cy="68.1" r="1.09" opacity="0.69"/><circle cx="563.2" cy="154.1" r="0.61" opacity="0.18"/><circle cx="364.6" cy="144.4" r="0.47" opacity="0.25"/><circle cx="441.8" cy="153.9" r="1.23" opacity="0.89"/><circle cx="651.4" cy="156.2" r="0.31" opacity="0.23"/><circle cx="12.0" cy="60.2" r="0.63" opacity="0.91"/></g>
+<g fill="none" stroke="#78d9ee">
+ <path d="M14 174Q300 135 534 -12" opacity=".42" stroke-dasharray="3 5"/>
+ <path d="M90 196C400-58 718-18 623 91S371 209 371 209" opacity=".5" stroke-width=".9"/>
+ <path d="M182 177C400 28 630-20 742 84" opacity=".24" stroke-width=".8"/>
+</g>
+<g fill="#98fbff"><circle cx="272" cy="102" r="2.7"/><circle cx="626" cy="87" r="3"/><circle cx="626" cy="87" r="7" fill="none" stroke="#98fbff" opacity=".55"/></g>
+<g clip-path="url(#limb)">
+ <rect x="200" y="55" width="530" height="155" fill="url(#earth)"/>
+ <g fill="none" stroke="#7ecfea" stroke-width=".7" opacity=".33">
+ <path d="M260 204Q460 45 735 97M300 218Q489 57 734 110M383 209Q560 76 751 131M490 215Q604 113 731 162M533 64q-122 8-252 146M570 67q-76 17-154 141M603 61q-39 31-37 148M639 65q21 25 55 150"/>
+ </g>
+ <g fill="#4eacc1" opacity=".28">
+ <path d="M371 126l41-13 19 1 25-8 16 3 21-9 50-5 27 2-33 6-10 6-33 3-6 4 8 2-30 12-14-1-9 5 2 7-26 10-5 8-35 14 5-13 17-13-4-4 22-10-7-4z"/>
+ <path d="M581 113l55-15 45 1-13 5 6 3 37 1 4 51-27-4-17-12-39-5 2-6-12-4 7-5-14-3-29 4-22-3zM566 134l21-5 12 5-15 3-15 7-23 3z"/>
+ </g>
+ <g fill="none" stroke="#a4edfc" stroke-width="2" opacity=".18"><path d="M384 153q42-24 103-33m-6-4 50-6M645 111q29-3 66 2M488 174q50-35 130-37"/></g>
+</g>
+<use href="#rimpath" stroke="#50dbff" stroke-width="10" fill="none" filter="url(#blur)" opacity=".75"/>
+<use href="#rimpath" stroke="url(#rim)" stroke-width="2" fill="none"/>
+<g transform="translate(405 78) rotate(-21) skewX(10) scale(.96 .89)">
+ <use href="#panel"/><use href="#panel" transform="scale(-1 1)"/>
+ <g stroke="#08182c" stroke-width="1.5" stroke-linejoin="round">
+ <path d="M-9-13v-20H9v20" fill="#86c6d7"/>
+ <path d="M-5-36v-15M4-36v-9" stroke="#cef3fb" stroke-width="1.6"/>
+ <rect x="-12" y="-37" width="24" height="6" rx="2" fill="url(#hull)"/>
+ <rect x="-12" y="7" width="24" height="19" rx="3" fill="#6597ae"/>
+ <path d="M-16 26h32q-3 11-16 11t-16-11" fill="url(#hull)"/>
+ <path d="M0 37v11" stroke="#b7e8f5" stroke-width="2"/>
+ <rect x="-37" y="-9" width="74" height="18" rx="5" fill="url(#hull)"/>
+ <rect x="-29" y="-12" width="18" height="24" rx="4" fill="url(#hull)"/>
+ <rect x="11" y="-12" width="18" height="24" rx="4" fill="url(#hull)"/>
+ <path d="M-24-11v22m8-22v22m32-22v22m8-22v22" stroke="#275570" stroke-width="2"/>
+ <rect x="-12" y="-16" width="24" height="32" rx="4" fill="url(#hull)"/>
+ <circle r="9" fill="#ecffff"/><circle r="6" fill="#1c465d"/><circle r="3" fill="#67deed"/>
+ </g>
+</g>
+<rect width="700" height="180" fill="url(#fade)"/>
+</svg></section><section class="options" aria-label="分类与预览尺寸">
+<div class="tabs" role="group" aria-label="筛选图标">
+<button data-group="all" aria-pressed="true">全部<span class="count">14</span></button>
+<button data-group="craft" aria-pressed="false">项目分类<span class="count">7</span></button>
+<button data-group="extra" aria-pressed="false">追踪站扩展<span class="count">7</span></button>
+</div>
+<label class="range">图标大小<input id="size" type="range" min="16" max="48" step="4" value="36"><output for="size" id="sz">36 px</output></label>
+</section>
+<div id="gallery" role="group" aria-label="选择图标，在下方查看细节"></div>
+<section class="detail" aria-label="选中图标">
+<div class="compare">
+<div class="example" id="ref"><a class="source" href="../png-review/sources/Screenshots/screenshot6.png" target="_blank" rel="noopener" title="查看原始截图" aria-label="查看原始截图"><div></div></a><span>追踪站原图</span></div>
+<svg width="18" height="18" viewBox="0 0 24 24" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+<div class="example"><div class="drawing"></div><span>SVG 重绘</span></div>
+</div>
+<div class="info">
+<h2 aria-live="polite"><span id="label"></span><code></code></h2>
+<span id="file"></span><div class="sizes"></div>
+</div>
+<div class="exports">
+<label class="range">描边粗细<input type="range" id="weight" min="1" max="2.5" step=".25" value="2"><output id="sw" for="weight">2.0</output></label>
+<div class="actions">
+<button class="btn" id="copy"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10q0 1 2 1"/></svg>复制 SVG</button>
+<a class="btn primary" id="download"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 SVG</a>
+</div>
+</div>
+</section>
+<footer><span>点选图标查看对照。单枚导出使用当前描边，图标包使用默认描边 2。</span><a href="../../../spec/15-UI设计与视觉重构.md">设计规范 ↗</a></footer>
+</main>
+<div role="status" id="toast" hidden></div>
+<script>
+const icons = [
+ {
+  "file": "station",
+  "name": "空间站",
+  "key": "STATION",
+  "n": 6,
+  "shape": "<g transform=\"rotate(45 12 12)\">\n  <rect x=\"3.5\" y=\"5\" width=\"4\" height=\"14\" rx=\".8\"/>\n  <rect x=\"16.5\" y=\"5\" width=\"4\" height=\"14\" rx=\".8\"/>\n  <path d=\"M3.5 12H10m4 0h6.5\"/>\n  <rect x=\"10\" y=\"9.5\" width=\"4\" height=\"5\" rx=\"1\"/>\n</g>"
+ },
+ {
+  "file": "probe",
+  "name": "探测器",
+  "key": "PROBE",
+  "n": 2,
+  "shape": "<g transform=\"rotate(-45 12 12)\">\n  <rect x=\"2\" y=\"10\" width=\"6\" height=\"4\" rx=\".7\"/>\n  <rect x=\"16\" y=\"10\" width=\"6\" height=\"4\" rx=\".7\"/>\n  <path d=\"M8 12h1.5m5 0H16M12 9.5V5m0 9.5V17\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2.5\"/>\n</g>"
+ },
+ {
+  "file": "relay-sat",
+  "name": "通信中继",
+  "key": "RELAY_SAT",
+  "n": 9,
+  "shape": "<path d=\"M4 9a8 8 0 0 0 11 11L4 9Zm5.5 5.5 3-3M4 20l2.3-2.3M14 7a4 4 0 0 1 3 3M14 3a8 8 0 0 1 7 7\"/>"
+ },
+ {
+  "file": "rover",
+  "name": "探测车",
+  "key": "ROVER",
+  "n": 3,
+  "shape": "<path d=\"M5 10h14l-2 5H7l-2-5Zm6 0V5h5M5 16l2-1m10 0 2 1m-7-1v2\"/>\n<circle cx=\"5\" cy=\"18\" r=\"2\"/>\n<circle cx=\"12\" cy=\"19\" r=\"2\"/>\n<circle cx=\"19\" cy=\"18\" r=\"2\"/>"
+ },
+ {
+  "file": "lander",
+  "name": "着陆器",
+  "key": "LANDER",
+  "n": 4,
+  "shape": "<path d=\"M6 7h12l-2 6H8L6 7Zm4 0V4h4v3M8 13l-4 7m12-7 4 7M2 20h4m12 0h4m-11-7-1 4h4l-1-4\"/>"
+ },
+ {
+  "file": "crewed",
+  "name": "载人飞船",
+  "key": "CREWED",
+  "n": 5,
+  "shape": "<path d=\"M9 7V4h6v3M9 7h6l6 11-2 2H5l-2-2L9 7Z\"/>\n<circle cx=\"12\" cy=\"13\" r=\"2\"/>"
+ },
+ {
+  "file": "other",
+  "name": "其他",
+  "key": "OTHER",
+  "n": 13,
+  "shape": "<circle cx=\"12\" cy=\"12\" r=\"9\"/>\n<path d=\"M9.5 9a2.5 2.5 0 1 1 3.8 2.2c-.9.5-1.3 1-1.3 2.3m0 3.5v.01\"/>"
+ },
+ {
+  "file": "debris",
+  "name": "碎片",
+  "key": "DEBRIS",
+  "n": 1,
+  "shape": "<g transform=\"rotate(45 12 12)\">\n  <path d=\"M8 3h8m-7 0v8l3-2 3 2V3M9 15l3-2 3 2v5H9v-5Z\"/>\n</g>"
+ },
+ {
+  "file": "base",
+  "name": "地面基地",
+  "key": "BASE",
+  "n": 7,
+  "shape": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"9\" rx=\"2\"/>\n<path d=\"M6 17v3m12-3v3M4 20h4m8 0h4M8 8V5h5v3m4 0V3M7 12h.01M11 12h.01M16 17v-5h2\"/>"
+ },
+ {
+  "file": "plane",
+  "name": "飞机",
+  "key": "PLANE",
+  "n": 8,
+  "shape": "<path transform=\"rotate(-45 12 12)\" d=\"M10.5 9V5Q10.5 2 12 2t1.5 3v4l8 5v2l-8-2.5V18l2.5 2v1.5l-4-1-4 1V20l2.5-2v-4.5l-8 2.5v-2Z\"/>"
+ },
+ {
+  "file": "eva",
+  "name": "舱外活动",
+  "key": "EVA",
+  "n": 10,
+  "shape": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"11\" rx=\"5\"/>\n<path d=\"M9 9V8a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M9 14l-4 4m14 0-4-4M9 14v7m6-7v7m-6-3h6\"/>"
+ },
+ {
+  "file": "flag",
+  "name": "旗帜",
+  "key": "FLAG",
+  "n": 11,
+  "shape": "<path d=\"M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0M2 21h8\"/>"
+ },
+ {
+  "file": "asteroid",
+  "name": "小行星",
+  "key": "SPACE_OBJECT",
+  "n": 12,
+  "shape": "<path d=\"M4 8l4-5 7 1 5 4 1 6-5 6-7 1-6-6 1-7Z\"/>\n<circle cx=\"9.5\" cy=\"9.5\" r=\"2.5\"/>\n<circle cx=\"15.5\" cy=\"14.5\" r=\"1.5\"/>\n<path d=\"M9 16h.01\"/>"
+ },
+ {
+  "file": "launch-site",
+  "name": "发射场",
+  "key": "LAUNCH_SITE",
+  "n": 14,
+  "shape": "<path d=\"M2 21h20M4 21V4h5v17M4 5l5 5-5 5 5 5M9 7h4m1 11v-6l2.5-4 2.5 4v6m-7 3 2-3h5l2 3\"/>"
+ }
+];
+const $ = s => document.querySelector(s);
+let current = icons[0], group = 'all', timer;
+function source(icon) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+$('#weight').value+'" stroke-linecap="round" stroke-linejoin="round">\n  '+icon.shape.replaceAll('\n','\n  ')+'\n</svg>';
+}
+function graphic(icon,size) {
+  return source(icon).replace('width="24" height="24"', 'aria-hidden="true" width="'+size+'" height="'+size+'"');
+}
+function choose(icon) {
+  current = icon;
+  for (const btn of document.querySelectorAll('.tile')) btn.setAttribute('aria-pressed',btn.dataset.file===icon.file);
+  $('#label').textContent = icon.name;
+  $('code').textContent = icon.key;
+  $('#file').textContent = icon.file+'.svg';
+  $('.source div').style.backgroundPosition = '-'+(397+(icon.n-1)*35)*2+'px -2px';
+  $('.drawing').innerHTML = graphic(icon,80);
+  $('.sizes').innerHTML = [16,20,24,32,40].map(n=>'<div class="example">'+graphic(icon,n)+'<span>'+n+' px</span></div>').join('');
+  $('#download').href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source(icon));
+  $('#download').download=icon.file+'.svg';
+}
+const buttons = icons.map((icon,index)=>{
+  const el=document.createElement('button');
+  el.className='tile';
+  el.dataset.file=icon.file;
+  el.dataset.group=index<7?'craft':'extra';
+  el.innerHTML=graphic(icon,24)+'<span>'+icon.name+'</span>';
+  el.addEventListener('click',()=>choose(icon));
+  $('#gallery').append(el);
+  return el;
+});
+for(const btn of document.querySelectorAll('.tabs button')) btn.onclick=()=>{
+  group=btn.dataset.group;
+  for(const tab of document.querySelectorAll('.tabs button')) tab.setAttribute('aria-pressed',tab===btn);
+  buttons.forEach(b=>b.hidden=group!=='all'&&b.dataset.group!==group);
+  if(buttons[icons.indexOf(current)].hidden) choose(icons[buttons.findIndex(b=>!b.hidden)]);
+};
+$('#size').oninput = e=>{
+  document.documentElement.style.setProperty('--size',e.target.value+'px');
+  $('#sz').value=e.target.value+' px';
+};
+$('#weight').oninput = e=>{
+  const width=Number(e.target.value);
+  $('#sw').value=width.toFixed((width*10)%1?2:1);
+  buttons.forEach(btn=>btn.querySelector('svg').setAttribute('stroke-width',width));
+  choose(current);
+};
+$('#theme').onclick = ()=>{
+  const light=document.documentElement.classList.toggle('light');
+  $('#theme').setAttribute('aria-label',light?'切换深色主题':'切换浅色主题');
+};
+$('#copy').onclick=async ()=>{
+  const data=source(current);
+  let ok=false;
+  try {await navigator.clipboard.writeText(data); ok=true;} catch {
+    const area=document.createElement('textarea');
+    area.value=data;document.body.append(area);area.select();
+    try {ok=document.execCommand('copy');} finally {area.remove();$('#copy').focus();}
+  }
+  $('#toast').textContent=ok?'已复制 '+current.file+'.svg':'无法访问剪贴板，请使用下载 SVG';
+  $('#toast').hidden=false;
+  clearTimeout(timer); timer=setTimeout(()=>$('#toast').hidden=true,1900);
+};
+const ref=new Image();
+ref.onerror=()=>{$('#ref').remove();$('.compare>svg').remove();};
+ref.src=$('.source').href;
+choose(current);
+</script>
+</body>
+</html>

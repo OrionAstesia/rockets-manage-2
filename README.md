@@ -89,6 +89,7 @@ docs/spec/11-界面导航重构.md        导航结构与页面拆分（权威�
 docs/spec/12-弹窗增删改.md          弹窗增删改 + 单端点 POST 协议（权威）
 docs/spec/13-新增入口悬浮按钮.md    右下角悬浮「+」按钮（权威）
 docs/spec/14-三阶段改造计划.md    三阶段任务清单、进度与验收标准
+docs/spec/15-UI设计与视觉重构.md  Tabler UI 设计方案、图标与逐页验收计划
 README.md  requirements.txt  .gitignore
 ```
 
@@ -151,6 +152,7 @@ python manage.py runserver 127.0.0.1:8000
 - [`docs/spec/12-弹窗增删改.md`](docs/spec/12-弹窗增删改.md) —— **弹窗增删改与单端点 POST 协议**的权威源（删掉 31 条 CRUD 路由，引入弹窗脚本）。
 - [`docs/spec/13-新增入口悬浮按钮.md`](docs/spec/13-新增入口悬浮按钮.md) —— **右下角悬浮「+」按钮**的权威源（哪个页面有、哪个没有、文案同步）。
 - [三阶段改造计划](docs/spec/14-三阶段改造计划.md) —— 任务清单、进度与验收标准。
+- [UI 设计与视觉重构](docs/spec/15-UI设计与视觉重构.md) —— 深色航天控制中心方案与 [KSP 图标参考截图说明](docs/assets/ksp/screenshots/README.md)。
 
 `docs/archive/` 是设计过程存档（早期更庞大、已作废的设计），只在想知道「为什么这样定」时翻。
 
