@@ -1,0 +1,65 @@
+<section class="card shadow-sm mb-4" aria-labelledby="performance-title">
+  <div class="card-body">
+    <h2 class="h5 mb-3" id="performance-title">起飞性能</h2>
+    <form method="get" class="row g-2 align-items-end" id="performance-inputs">
+      {% for field in simulation %}
+        <div class="{% if field.name == 'payload' %}col-md-4{% else %}col-md-3{% endif %}">
+          <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">计算</button>
+      </div>
+    </form>
+    {% for field in simulation %}
+      {% for error in field.errors %}<div class="text-danger mt-2 small">{{ field.label }} · {{ error }}</div>{% endfor %}
+    {% endfor %}
+    {% if performance %}
+      <div class="row row-cols-2 row-cols-xl-4 g-3 my-2 py-2 bg-body-tertiary rounded mx-0">
+        <div class="mt-1">
+          <div class="text-secondary small">起飞质量 · t</div>
+          <div class="fs-4 fw-semibold">{{ launch_mass|floatformat:2|default:"—" }}</div>
+        </div>
+        <div class="mt-1">
+          <div class="text-secondary small">可用推力 · kN</div>
+          <div class="fs-4 fw-semibold">{{ performance.thrust|floatformat:1|default:"—" }}</div>
+        </div>
+        <div class="mt-1">
+          <div class="text-secondary small">起飞推重比</div>
+          <div class="fs-4 fw-semibold {% if performance.twr and performance.twr <= 1 %}text-danger{% endif %}">{{ performance.twr|floatformat:2|default:"—" }}</div>
+        </div>
+        <div class="mt-1">
+          <div class="text-secondary small">总 Δv · m/s</div>
+          <div class="fs-4 fw-semibold">{{ total_dv|floatformat:0|default:"—" }}</div>
+        </div>
+      </div>
+      <div class="small text-secondary">
+        {% if manual %}手动测试 {{ payload_mass }} t{% elif payload %}{{ payload }} · {{ payload_mass }} t{% else %}空载，不含载荷质量{% endif %}
+        {% if body %}
+          · {{ body }} 表面重力 {{ performance.gravity|floatformat:4|default:"—" }} m/s²
+          · 第 1 级全推力，{% if body.has_atmosphere %}按海平面推力估算{% else %}采用真空推力{% endif %}
+        {% endif %}
+      </div>
+      {% if performance.issues %}
+        <div class="alert alert-warning small p-2 mt-2 mb-0">
+          {% for issue in performance.issues %}<div>{{ issue }}</div>{% endfor %}
+        </div>
+      {% endif %}
+      {% if performance.twr and performance.twr <= 1 %}
+        <div class="text-danger small mt-2">推重比不超过 1，当前推力不足以垂直起飞。</div>
+      {% endif %}
+      <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+        {% if manual %}
+          <span class="small">测试质量无法直接用于计划。请先<a href="{% url 'ops:save_payloads' rocket.program_id %}">登记载荷</a>，或</span>
+          <a class="btn btn-sm btn-outline-primary" href="?body={{ body.pk }}">改为空载并重新计算</a>
+        {% elif not has_site %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'ops:save_sites' rocket.program_id %}">先添加发射场</a>
+        {% else %}
+          <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-plan">创建发射计划</button>
+          <span id="performance-stale" class="small text-secondary" hidden>参数已更改，请重新计算后再创建计划。</span>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>

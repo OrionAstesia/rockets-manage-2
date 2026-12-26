@@ -1,16 +1,20 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ rocket.name }} · 火箭详情{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-  <h1 class="h4 mb-0">{{ rocket.name }}</h1>
-  <div class="text-muted small">
-    所属存档：<a href="{% url 'ops:save_home' rocket.program_id %}">{{ rocket.program }}</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+  <div>
+    <h1 class="h4 mb-1">{{ rocket.name }}</h1>
+    <a class="small" href="{% url 'ops:save_home' rocket.program_id %}">{{ rocket.program }}</a>
+    <span class="text-secondary small"> / {{ stage_rows|length }} 级</span>
   </div>
+  <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">复制火箭</button>
 </div>
 
-<div class="card mb-4">
+<details class="mb-3">
+  <summary class="text-secondary small">型号参数与备注</summary>
   <div class="card-body">
     <dl class="row mb-0 small">
       <dt class="col-sm-2">所属存档</dt><dd class="col-sm-4">{{ rocket.program }}</dd>
@@ -30,13 +34,21 @@
       <dt class="col-sm-2">备注</dt><dd class="col-sm-4">{{ rocket.note|default:"—" }}</dd>
     </dl>
   </div>
-</div>
+</details>
 
-<div class="alert alert-info">
-  ℹ 本页自上而下显示，底部为第 1 级（最先点火的起飞级）。Δv 从第 1 级起向上累加。
-</div>
+{% include "fleet/_performance.html" %}
+<script defer src="{% static 'js/performance.js' %}"></script>
 
-<h2 class="h5 mb-0">级序与 Δv</h2>
+<div class="d-flex align-items-center gap-2 flex-wrap">
+  <h2 class="h5 mb-0 me-auto">级序与 Δv</h2>
+  {% if stage_rows %}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">重新编号</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-insert">插入一级</button>
+  {% endif %}
+</div>
+<p class="small text-secondary my-2">
+  底部为第 1 级（最先点火的起飞级）。上移、下移、插入、复制和删除后，从底部重新连续编号。复制的级放在原级上方。
+</p>
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle">
     <thead class="table-light">
@@ -79,8 +91,17 @@
         <td class="text-end">{{ row.delta_v|floatformat:0|default:"—" }}</td>
         <td class="text-end">{{ row.cumulative|floatformat:0|default:"—" }}</td>
         <td class="text-end text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="{{ row.edit_id }}">编辑</button>
-          <button type="button" class="btn btn-sm btn-outline-danger" data-open-dialog="{{ row.del_id }}">删除</button>
+          <form method="post" class="btn-group btn-group-sm mb-1">
+            {% csrf_token %}
+            <input type="hidden" name="pk" value="{{ row.stage.pk }}">
+            <button class="btn btn-outline-secondary" name="action" value="up" {% if forloop.first %}disabled{% endif %}>上移</button>
+            <button class="btn btn-outline-secondary" name="action" value="down" {% if forloop.last %}disabled{% endif %}>下移</button>
+            <button class="btn btn-outline-primary" name="action" value="copy_stage">复制</button>
+          </form>
+          <div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="{{ row.edit_id }}">编辑</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-open-dialog="{{ row.del_id }}">删除</button>
+          </div>
         </td>
       </tr>
       {% empty %}
@@ -91,8 +112,8 @@
     </tbody>
     <tfoot>
       <tr class="table-light">
-        <th colspan="9" class="text-end">总 Δv</th>
-        <th class="text-end">{{ total_dv|floatformat:0 }} m/s</th>
+        <th colspan="8" class="text-end">总 Δv</th>
+        <th class="text-end">{{ total_dv|floatformat:0|default:"—" }} m/s</th>
         <th></th>
       </tr>
     </tfoot>
@@ -103,12 +124,17 @@
   逐级 Δv = <code>Isp × g₀ × ln(m₀ / m_f)</code>，其中 <code>g₀</code> 恒为标准重力 9.80665 m/s²，
   <strong>与所在天体无关</strong>（用当地重力会算错）。第 1 级用海平面比冲，其余级用真空比冲。
   m₀ = 本级干重 + 本级燃料 + 上方所有级 + 载荷。
-  <strong>本页 Δv 不含载荷质量</strong>（火箭与载荷之间没有外键，按 payload_mass = 0 计算）。
 </p>
 
+{% include "includes/_dialog.html" with dialog_id="dlg-copy" title="复制火箭" action="copy_rocket" form=copy_form prefix="copy" is_open=open_copy %}
+{% include "includes/_dialog.html" with dialog_id="dlg-insert" title="插入一级" action="insert" form=insert_form prefix="insert" is_open=open_insert %}
+{% include "includes/_dialog.html" with dialog_id="dlg-renumber" title="重新编号" action="renumber" confirm_text="按当前从下到上的顺序，从 1 开始连续编号。若存在第 0 级，它将成为第 1 级。历史日志中的失效级序保持原值。确认继续？" %}
+{% if plan_form and has_site %}
+  {% include "includes/_dialog.html" with dialog_id="dlg-plan" title="创建发射计划" action="plan" form=plan_form prefix="plan" is_open=open_plan %}
+{% endif %}
 {% include "includes/_dialog.html" with dialog_id="dlg-new" title="新增一级" action="create" form=new_form prefix="new" is_open=open_new %}
 {% for row in stage_rows %}
   {% include "includes/_dialog.html" with dialog_id=row.edit_id title=row.stage action="update" form=row.form pk=row.stage.pk prefix=row.prefix is_open=row.open_edit %}
-  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除级" action="delete" pk=row.stage.pk confirm_text="删除这一级之后，它的 Δv 会从总 Δv 里消失。此操作不可恢复。" danger=True %}
+  {% include "includes/_dialog.html" with dialog_id=row.del_id title=row.stage action="delete" pk=row.stage.pk confirm_text="删除此级后，剩余各级将从 1 开始重新编号。历史日志中的失效级序保持原值。此操作不可恢复。" danger=True %}
 {% endfor %}
 {% endblock %}

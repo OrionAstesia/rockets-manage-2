@@ -13,7 +13,7 @@
     {% if entity %}<input type="hidden" name="entity" value="{{ entity }}">{% endif %}
     {% if pk %}<input type="hidden" name="pk" value="{{ pk }}">{% endif %}
     {% if prefix %}<input type="hidden" name="prefix" value="{{ prefix }}">{% endif %}
-    {% if action == "delete" %}<input type="hidden" name="confirmed" value="yes">{% endif %}
+    {% if action == "delete" or action == "renumber" %}<input type="hidden" name="confirmed" value="yes">{% endif %}
 
     <div class="app-dialog-header">
       <h5 class="app-dialog-title">{{ title }}</h5>

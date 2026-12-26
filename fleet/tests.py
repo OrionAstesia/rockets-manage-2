@@ -183,8 +183,8 @@ class RocketDetailViewTests(ThreeStageRocketMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "还没有配置级")
 
-    def test_payload_does_not_affect_page_delta_v(self):
-        """页面按 payload_mass=0 计算（火箭与载荷无外键），本测试把这个已知取舍钉住。"""
+    def test_no_selection_defaults_to_empty_payload(self):
+        """未选择载荷时仍按 payload_mass=0 计算。"""
         rows = vehicle_delta_v(self.rocket, 0.0)
         response = self.client.get(reverse("fleet:rocket_detail", args=[self.rocket.pk]))
         self.assertContains(response, f"{sum(r['delta_v'] for r in rows):.0f}")

@@ -1,27 +1,27 @@
-"""火箭详情页：级序列表 + Δv，以及**级的弹窗增删改**（文档 11 §4.3 / 12 §5.3）。
+"""火箭详情页的性能模拟、发射计划与级结构编辑。"""
 
-火箭与载荷本身的增删改在各自存档的列表页上用弹窗完成（`ops:save_rockets` / `ops:save_payloads`），
-所以本文件只有这一个视图。
-"""
-
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.shortcuts import redirect
 from django.views.generic import DetailView
 
 from core.views import DialogCrudMixin
-from services.orbital import vehicle_delta_v
+from ops.forms import PlanForm
+from services.orbital import liftoff_performance, vehicle_delta_v
 
-from .forms import StageForm
+from .design import arrange_stages, copy_rocket
+from .forms import CopyRocketForm, PerformanceForm, StageForm
 from .models import Rocket
 
 
 class RocketDetailView(DialogCrudMixin, DetailView):
-    """级的归属校验按 `rocket=self.object`（不是 `program`）。"""
-
     model = Rocket
     template_name = "fleet/rocket_detail.html"
+    queryset = Rocket.objects.select_related("program")
 
-    # ---- 弹窗增删改的两个钩子（操作对象是「级」） ----
     def get_scoped_object(self, pk):
-        if not (pk and str(pk).isdigit()):
+        if not (pk and pk.isdecimal() and len(pk) <= 18):
             return None
         return self.object.stages.filter(pk=pk).first()
 
@@ -29,31 +29,120 @@ class RocketDetailView(DialogCrudMixin, DetailView):
         return StageForm(data, instance=instance, rocket=self.object, prefix=prefix)
 
     def get_rows(self):
-        return []          # 本页不用通用 rows 循环，表格行在 get_context_data 里自己拼
+        return []  # 编辑表单挂在逐级计算结果上
 
-    # ---- POST 前先取到火箭 ----
+    def _plan_form(self, simulation, data=None):
+        if not simulation.is_valid() or simulation.cleaned_data["payload_mass"] is not None:
+            return None
+        rocket = self.object
+        payload = simulation.cleaned_data["payload"]
+        body = simulation.cleaned_data["body"]
+        initial = {"rocket": rocket.pk, "payload": payload.pk if payload else None}
+        if body:
+            site = rocket.program.sites.filter(body=body, is_operational=True).first()
+            if site:
+                initial["site"] = site.pk
+        form = PlanForm(data, program=rocket.program, initial=initial, prefix="plan")
+        for key in ("rocket", "payload"):
+            form.fields[key].disabled = True
+        return form
+
+    def _invalid(self, dialog, form):
+        return self.render_to_response(self.get_context_data(**{
+            f"{dialog}_form": form, f"open_{dialog}": True,
+        }))
+
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        return super().post(request, *args, **kwargs)
+        data = request.POST
+        action = data.get("action")
+        back = request.get_full_path()
+        if action == "plan":
+            simulation = PerformanceForm(request.GET, rocket=self.object)
+            form = self._plan_form(simulation, data)
+            if form is None:
+                messages.error(request, "请先选择本存档的载荷或明确选择空载。")
+                return redirect(back)
+            if not form.is_valid():
+                return self._invalid("plan", form)
+            flight = form.save()
+            messages.success(request, f"已创建发射计划「{flight.name}」。")
+            return redirect("ops:save_home", self.object.program_id)
+
+        try:
+            if action == "copy_rocket":
+                form = CopyRocketForm(data, prefix="copy")
+                if not form.is_valid():
+                    return self._invalid("copy", form)
+                duplicate = copy_rocket(self.object, form.cleaned_data["name"])
+                messages.success(request, f"已复制为「{duplicate.name}」。")
+                return redirect("fleet:rocket_detail", duplicate.pk)
+            if action == "insert":
+                form = StageForm(data, rocket=self.object, prefix="insert", insert=True)
+                if not form.is_valid():
+                    return self._invalid("insert", form)
+                arrange_stages(self.object, action, new_stage=form.save(commit=False))
+            elif action in ("up", "down", "copy_stage", "delete", "renumber"):
+                if action in ("delete", "renumber") and data.get("confirmed") != "yes":
+                    raise ValidationError("操作未确认。")
+                arrange_stages(self.object, action, pk=data.get("pk"))
+            else:
+                response = super().post(request, *args, **kwargs)
+                if response.status_code == 302:
+                    return redirect(back)
+                return response
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        except IntegrityError:
+            messages.error(request, "名称或级序冲突，请刷新后重试。")
+        else:
+            messages.success(request, "级结构已更新。")
+        return redirect(back)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["stage_rows"] = vehicle_delta_v(self.object)          # 已按 stage_order 升序
-        ctx["total_dv"] = sum(r["delta_v"] or 0 for r in ctx["stage_rows"])
-        # 页面上一行同时显示「级配置」「Δv」与两个弹窗按钮，所以把级对象与它的表单挂到对应行上。
-        # 两个序列同序（都按 stage_order 升序），zip 是安全的。
-        stages = list(
-            self.object.stages.select_related("engine", "fuel_tank").order_by("stage_order")
-        )
-        for row, stage in zip(ctx["stage_rows"], stages):
-            row["stage"] = stage
-            row["form"] = self.build_form(None, stage, prefix=f"e{stage.pk}")
-            row["prefix"] = f"e{stage.pk}"
-            row["edit_id"] = f"dlg-edit-{stage.pk}"
-            row["del_id"] = f"dlg-del-{stage.pk}"
-        # 校验失败时把带错误的表单挂回那一行，并让该弹窗自动打开
-        for row in ctx["stage_rows"]:
-            row["open_edit"] = self.open_dialog == "edit" and self.open_pk == row["stage"].pk
-            if row["open_edit"] and self.bound_form is not None:
-                row["form"] = self.bound_form
+        rocket = self.object
+        stages = list(rocket.stages.select_related("engine", "fuel_tank").order_by("stage_order"))
+        simulation = PerformanceForm(self.request.GET, rocket=rocket)
+        ctx["simulation"] = simulation
+        if "copy_form" not in ctx:
+            ctx["copy_form"] = CopyRocketForm(prefix="copy", initial={"name": rocket.name[:55] + " 副本"})
+        if "insert_form" not in ctx:
+            ctx["insert_form"] = StageForm(rocket=rocket, prefix="insert", insert=True)
+        if "plan_form" not in ctx:
+            ctx["plan_form"] = self._plan_form(simulation)
+        ctx["has_site"] = rocket.program.sites.exists()
+        if simulation.is_valid():
+            params = simulation.cleaned_data
+            payload = params["payload"]
+            manual = params["payload_mass"]
+            mass = payload.mass if payload else (manual or 0.0)
+            rows = vehicle_delta_v(rocket, mass, stages=stages)
+            first = stages[0] if stages else None
+            launch_mass = rows[0]["m0"] if rows else None
+            performance = liftoff_performance(first, launch_mass, params["body"])
+            if first and first.stage_order != 1:
+                for row in rows:
+                    row["cumulative"] = None
+            incomplete = [str(row["stage_order"]) for row in rows if row["delta_v"] is None]
+            if incomplete:
+                performance["issues"].append(
+                    f"第 {'、'.join(incomplete)} 级 Δv 不完整，请检查引擎数量、比冲、燃料和干重。"
+                )
+            ctx.update(
+                performance=performance, launch_mass=launch_mass, body=params["body"],
+                payload=payload, payload_mass=mass, manual=manual is not None,
+                total_dv=rows[-1]["cumulative"] if rows else None,
+            )
+        else:
+            rows = [{"stage_order": stage.stage_order} for stage in stages]
+        ctx["stage_rows"] = rows
+        for row, stage in zip(rows, stages):
+            prefix = f"e{stage.pk}"
+            editing = self.open_dialog == "edit" and self.open_pk == stage.pk
+            row.update(
+                stage=stage, prefix=prefix, open_edit=editing,
+                edit_id=f"dlg-edit-{stage.pk}", del_id=f"dlg-del-{stage.pk}",
+                form=self.bound_form if editing else self.build_form(None, stage, prefix=prefix),
+            )
         return ctx
