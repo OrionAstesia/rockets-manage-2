@@ -34,7 +34,7 @@
         <td>{{ flight.payload|default:"—" }}</td>
         <td>{{ flight.site }}</td>
         <td>{{ flight.crew_count }}</td>
-        <td>{{ flight.program }}</td>
+        <td><a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.program }}</a></td>
       </tr>
       {% endfor %}
     </tbody>

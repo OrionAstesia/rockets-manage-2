@@ -6,6 +6,7 @@
 |---|---|
 | `/` | 主页（暂空） |
 | `/saves/` | 存档列表 + 存档弹窗增删改 |
+| `/saves/<pk>/` 或 `/saves/<name>/` | 存档主页、发射任务操作和航天器登记 |
 | `/saves/<pk>/{rockets,payloads,sites,spacecraft,flights}/` | 存档下五个集合，各带弹窗增删改 |
 | `/rockets/<pk>/` | 火箭详情 + 级的弹窗增删改 |
 | `/reference/{engines,fueltanks,instruments,bodies}/` | 参考数据（天体只读） |

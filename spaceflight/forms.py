@@ -31,4 +31,4 @@ class SpacecraftForm(ProgramScopedFormMixin, BaseModelForm):
         super().__init__(*args, **kwargs)
         program = self.program
         if program is not None:
-            self.fields["source_flight"].queryset = program.flights.all()
+            self.fields["source_flight"].queryset = program.flights.filter(state="LAUNCHED")

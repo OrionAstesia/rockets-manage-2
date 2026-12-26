@@ -104,10 +104,19 @@ class FlightLog(models.Model):
         return self.name
 
     def clean(self):
-        """规格 §4.10 的三条校验。"""
+        """确保执行日期、任务结果和关联航天器与状态一致。"""
         errors = {}
-        if self.state == FlightState.PLANNED and self.actual_date is not None:
-            errors["actual_date"] = "「计划中」的任务不能有实际发射日期。"
+        if self.state in (FlightState.PLANNED, FlightState.CANCELLED):
+            if self.actual_date is not None:
+                errors["actual_date"] = "尚未执行的任务不能有实际发射日期。"
+            if self.result_code is not None:
+                errors["result_code"] = "尚未执行的任务不能有结果。"
+        if self.state == FlightState.FAILED and self.result_code == 0:
+            errors["result_code"] = "失败任务不能标记为成功。"
+        if self.state == FlightState.LAUNCHED and self.result_code not in (None, 0):
+            errors["result_code"] = "请将失败任务的状态设为发射失败。"
+        if self.pk and self.state != FlightState.LAUNCHED and self.spacecraft.exists():
+            errors["state"] = "请先解除关联的航天器，再修改任务状态。"
         if self.state in (FlightState.LAUNCHED, FlightState.FAILED) and self.actual_date is None:
             errors["actual_date"] = "「已发射」或「发射失败」必须填写实际发射日期。"
         if self.result_code is not None and self.result_code < -1:

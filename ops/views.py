@@ -4,8 +4,13 @@
 增删改没有独立路由，全部 POST 回列表页自己的 URL，靠 `action` 字段分流（文档 12 第 4 节）。
 """
 
-from django.db.models import Count, F
-from django.views.generic import ListView
+from datetime import date
+
+from django.contrib import messages
+from django.db.models import Count, F, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.views.generic import ListView, TemplateView
 
 from core.views import SaveScopedCrudView
 from fleet.forms import PayloadForm, RocketForm
@@ -14,8 +19,8 @@ from services.orbital import orbital_period
 from spaceflight.forms import SiteForm, SpacecraftForm
 from spaceflight.models import Site, Spacecraft
 
-from .forms import FlightLogForm
-from .models import FlightLog, FlightState
+from .forms import FlightLogForm, LaunchForm, PlanForm, RescheduleForm
+from .models import FlightLog, FlightState, Save
 
 
 def result_text(flight):
@@ -106,6 +111,108 @@ class ScheduleView(ListView):
     def get_queryset(self):
         return (
             FlightLog.objects.filter(state=FlightState.PLANNED)
-            .select_related("rocket", "payload", "site")
+            .select_related("rocket", "payload", "site", "program")
             .order_by(F("planned_date").asc(nulls_last=True))
         )
+
+class SaveHomeView(TemplateView):
+    template_name = "ops/save_home.html"
+    actions = {
+        "reschedule": (FlightState.PLANNED, "调整日期"),
+        "launch": (FlightState.PLANNED, "执行发射"),
+        "cancel": (FlightState.PLANNED, "取消计划"),
+        "restore": (FlightState.CANCELLED, "恢复计划"),
+        "retry": (FlightState.FAILED, "重新计划"),
+        "register": (FlightState.LAUNCHED, "登记航天器"),
+    }
+
+    def dispatch(self, request, *args, **kwargs):
+        if "pk" in kwargs:
+            pk = kwargs["pk"]
+            self.save = Save.objects.filter(pk=pk).first() if pk <= 2**63 - 1 else None
+            if self.save is None:
+                self.save = get_object_or_404(Save, name=str(pk))
+        else:
+            self.save = get_object_or_404(Save, name=kwargs["name"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        flights = self.save.flights.select_related("rocket", "payload", "site").annotate(
+            pending=Q(state=FlightState.PLANNED)
+        ).order_by("-pending", F("planned_date").asc(nulls_last=True), "-pk")
+        planned, history = [], []
+        for flight in flights:
+            flight.result = result_text(flight)
+            (planned if flight.pending else history).append(flight)
+        history.sort(key=lambda f: f.actual_date or f.planned_date or date.min, reverse=True)
+        ctx.update(
+            save=self.save, flights=planned + history,
+            spacecraft=self.save.spacecraft.select_related("body", "source_flight").order_by("-is_active", "name"),
+            ready=self.save.rockets.exists() and self.save.sites.exists(),
+        )
+        return ctx
+
+    def get(self, request, *args, **kwargs):
+        if "action" in request.GET:
+            return self.handle(request.GET, None)
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        return self.handle(request.POST, request.POST)
+
+    def handle(self, params, data):
+        action = params.get("action")
+        flight = None
+        if action == "plan":
+            title = "新增发射计划"
+            form = PlanForm(data, program=self.save)
+        else:
+            pk = params.get("pk", "")
+            if action not in self.actions or not pk.isdecimal() or len(pk) > 18:
+                raise Http404
+            state, label = self.actions[action]
+            flight = get_object_or_404(self.save.flights, pk=pk)
+            if flight.state != state:
+                messages.error(self.request, "任务状态已变化，请重新选择操作。")
+                return redirect("ops:save_home", self.save.pk)
+            title = f"{label} · {flight.name}"
+            form = self.action_form(action, flight, data)
+
+        if data is not None and (form is None or form.is_valid()):
+            if action in ("launch", "cancel", "restore", "reschedule"):
+                if action == "launch":
+                    changes = form.cleaned_data.copy()
+                    changes["state"] = FlightState.FAILED if changes["result_code"] else FlightState.LAUNCHED
+                elif action == "reschedule":
+                    changes = form.cleaned_data
+                else:
+                    changes = {"state": FlightState.CANCELLED if action == "cancel" else FlightState.PLANNED}
+                if not self.save.flights.filter(pk=flight.pk, state=state).update(**changes):
+                    messages.error(self.request, "任务状态已变化，请刷新后重试。")
+                    return redirect("ops:save_home", self.save.pk)
+            else:
+                form.save()
+            messages.success(self.request, f"{title}已保存。")
+            return redirect("ops:save_home", self.save.pk)
+        return self.render_to_response(self.get_context_data(
+            dialog_action=action, dialog_title=title, target=flight, form=form,
+        ))
+
+    def action_form(self, action, flight, data):
+        if action == "reschedule":
+            return RescheduleForm(data, initial={"planned_date": flight.planned_date})
+        if action == "launch":
+            return LaunchForm(data, flight=flight)
+        if action == "retry":
+            initial = {key: getattr(flight, key) for key in ("name", "rocket", "payload", "site", "crew_count", "cost")}
+            return PlanForm(data, program=self.save, initial=initial)
+        if action == "register":
+            form = SpacecraftForm(data, program=self.save, initial={
+                "source_flight": flight.pk, "crew_count": flight.crew_count,
+                "name": flight.payload.name if flight.payload_id else flight.name,
+                "body": flight.site.body_id,
+            })
+            form.fields["source_flight"].disabled = True
+            return form
+        return None

@@ -20,7 +20,7 @@
     <tbody>
       {% for row in rows %}
       <tr>
-        <td><a href="{% url 'ops:save_rockets' row.obj.pk %}">{{ row.obj.name }}</a></td>
+        <td><a href="{% url 'ops:save_home' row.obj.pk %}">{{ row.obj.name }}</a></td>
         <td>{{ row.obj.get_game_mode_display }}</td>
         <td>{{ row.obj.start_date|default_if_none:"—" }}</td>
         <td class="text-end">{{ row.obj.rocket_total }}</td>

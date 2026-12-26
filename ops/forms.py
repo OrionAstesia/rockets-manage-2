@@ -4,6 +4,8 @@
 火箭或发射场挂到这条任务上。
 """
 
+from django import forms
+
 from core.forms import BaseModelForm, ProgramScopedFormMixin
 
 from .models import FlightLog
@@ -25,3 +27,37 @@ class FlightLogForm(ProgramScopedFormMixin, BaseModelForm):
             self.fields["rocket"].queryset = program.rockets.all()
             self.fields["payload"].queryset = program.payloads.all()
             self.fields["site"].queryset = program.sites.all()
+
+class PlanForm(FlightLogForm):
+    class Meta(FlightLogForm.Meta):
+        fields = ["name", "planned_date", "rocket", "payload", "site", "crew_count", "cost", "detail"]
+
+
+class RescheduleForm(forms.Form):
+    planned_date = forms.DateField(
+        label="计划发射日期", required=False, help_text="留空表示日期未定。",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control"}),
+    )
+
+
+class LaunchForm(forms.Form):
+    actual_date = forms.DateField(
+        label="实际发射日期", widget=forms.DateInput(attrs={"type": "date", "class": "form-control"})
+    )
+    result_code = forms.TypedChoiceField(
+        label="发射结果", coerce=int, widget=forms.Select(attrs={"class": "form-select"})
+    )
+    rest_dv = forms.IntegerField(
+        label="剩余 Δv (m/s)", required=False, widget=forms.NumberInput(attrs={"class": "form-control"})
+    )
+    detail = forms.CharField(
+        label="任务详情", required=False, widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"})
+    )
+
+    def __init__(self, *args, flight, **kwargs):
+        super().__init__(*args, initial={"detail": flight.detail}, **kwargs)
+        stages = flight.rocket.stages.filter(stage_order__gt=0).values_list("stage_order", flat=True)
+        self.fields["result_code"].choices = [
+            ("", "请选择结果"), (0, "成功"), (-1, "任务失败（载荷或设计问题）"),
+            *((n, f"第 {n} 级失效") for n in stages),
+        ]

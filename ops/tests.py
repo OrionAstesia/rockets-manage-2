@@ -81,7 +81,8 @@ class FlightLogCleanTests(TestCase):
 
     def test_valid_result_codes(self):
         for code in (None, -1, 0, 1, 3):
-            self.make(result_code=code).clean()
+            state = FlightState.LAUNCHED if code in (None, 0) else FlightState.FAILED
+            self.make(state=state, actual_date=date(2026, 1, 1), result_code=code).clean()
 
     def test_rest_dv_zero_differs_from_null(self):
         # rest_dv 可空：NULL = 未记录，与「剩余 0」不同（§4.10）
@@ -500,3 +501,91 @@ class FlightLogCrudTests(TestCase):
 
 
 
+
+
+class SaveHomeTests(TestCase):
+    def setUp(self):
+        self.save = Save.objects.create(name="生涯 A")
+        self.body = Body.objects.create(name="Kerbin", mu=3.5316e12, radius=600000)
+        self.rocket = Rocket.objects.create(name="箭", program=self.save)
+        self.site = Site.objects.create(name="场", program=self.save, body=self.body)
+        self.flight = self.save.flights.create(name="登月", rocket=self.rocket, site=self.site)
+        self.url = reverse("ops:save_home", args=[self.save.pk])
+
+    def submit(self, action, **fields):
+        return self.client.post(self.url, {"action": action, "pk": self.flight.pk, **fields})
+
+    def test_home_routes_and_isolation(self):
+        other = Save.objects.create(name="其他")
+        other.spacecraft.create(name="外部卫星", body=self.body)
+        self.save.spacecraft.create(name="本地卫星", body=self.body)
+        for path in [self.url, reverse("ops:save_by_name", args=[self.save.name])]:
+            page = self.client.get(path)
+            self.assertContains(page, "登月")
+            self.assertContains(page, "本地卫星")
+            self.assertNotContains(page, "外部卫星")
+        self.assertEqual(self.client.get("/saves/missing/").status_code, 404)
+        self.assertEqual(self.client.post(reverse("ops:save_home", args=[other.pk]),
+                                          {"action": "cancel", "pk": self.flight.pk}).status_code, 404)
+
+    def test_launch_and_register(self):
+        page = self.client.get(self.url, {"action": "launch", "pk": self.flight.pk})
+        self.assertContains(page, 'data-open="1"')
+        self.assertRedirects(self.submit("launch", result_code=0, actual_date="2026-12-01", rest_dv=0), self.url)
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.state, FlightState.LAUNCHED)
+        self.assertEqual(self.flight.rest_dv, 0)
+        page = self.client.get(self.url, {"action": "register", "pk": self.flight.pk})
+        self.assertContains(page, 'value="登月"')
+        self.assertRedirects(self.submit("register", name="月球探测器", craft_type="PROBE",
+                             body=self.body.pk, situation="ORBITING", crew_count=0,
+                             source_flight=9999, is_active="on"), self.url)
+        self.assertEqual(self.flight.spacecraft.get().name, "月球探测器")
+        self.submit("launch", result_code=-1, actual_date="2026-12-02")
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.result_code, 0)
+
+    def test_plan_and_reschedule(self):
+        self.assertRedirects(self.submit("plan", name="新计划", rocket=self.rocket.pk,
+                            site=self.site.pk, crew_count=0, cost=0, state="FAILED"), self.url)
+        self.assertEqual(self.save.flights.get(name="新计划").state, FlightState.PLANNED)
+        self.assertRedirects(self.submit("reschedule", planned_date="2026-12-12"), self.url)
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.planned_date, date(2026, 12, 12))
+        page = self.client.get(self.url, {"action": "reschedule", "pk": self.flight.pk})
+        self.assertContains(page, 'value="2026-12-12"')
+
+    def test_cancel_restore(self):
+        params = {"action": "cancel", "pk": self.flight.pk}
+        self.assertContains(self.client.get(self.url, params), "确认变更")
+        self.assertRedirects(self.submit("cancel"), self.url)
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.state, FlightState.CANCELLED)
+        self.submit("launch", result_code=0, actual_date="2026-12-01")
+        self.assertRedirects(self.submit("restore"), self.url)
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.state, FlightState.PLANNED)
+        self.assertIsNone(self.flight.actual_date)
+
+    def test_failure_retry_keeps_history(self):
+        invalid = self.submit("launch", result_code=9, detail="保留输入")
+        self.assertContains(invalid, "保留输入")
+        self.assertContains(invalid, 'data-open="1"')
+        self.assertRedirects(self.submit("launch", result_code=-1, actual_date="2026-12-01"), self.url)
+        self.assertContains(self.client.get(self.url, {"action": "retry", "pk": self.flight.pk}), 'value="登月"')
+        self.assertRedirects(self.submit("retry", name="重试", rocket=self.rocket.pk,
+                            site=self.site.pk, crew_count=0, cost=0), self.url)
+        self.flight.refresh_from_db()
+        self.assertEqual(self.flight.state, FlightState.FAILED)
+        retry = self.save.flights.get(name="重试")
+        self.assertEqual(retry.state, FlightState.PLANNED)
+        self.assertIsNone(retry.result_code)
+
+    def test_invalid_combinations(self):
+        for state, code in [(FlightState.PLANNED, 0), (FlightState.CANCELLED, -1),
+                            (FlightState.LAUNCHED, 1), (FlightState.FAILED, 0)]:
+            self.flight.state = state
+            self.flight.result_code = code
+            with self.assertRaises(ValidationError) as error:
+                self.flight.clean()
+            self.assertIn("result_code", error.exception.message_dict)
