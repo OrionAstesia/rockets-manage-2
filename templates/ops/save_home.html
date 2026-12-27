@@ -11,7 +11,7 @@
     <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ spacecraft|length }}</a>
   </div>
   <div class="save-grid">
-    <section id="flights" aria-labelledby="flights-title">
+    <section id="flights" tabindex="-1" aria-labelledby="flights-title">
       <header class="save-heading">
         <h2 id="flights-title">{% icon "flights" %}发射日志 <span>{{ flights|length }}</span></h2>
         {% if ready %}
@@ -36,7 +36,7 @@
         {% if ready %}<p class="save-panel save-empty">还没有发射日志。点「计划」安排发射，或用「日志」补录任务。</p>{% endif %}
       {% endfor %}
     </section>
-    <section id="spacecraft" aria-labelledby="spacecraft-title">
+    <section id="spacecraft" tabindex="-1" aria-labelledby="spacecraft-title">
       <header class="save-heading">
         <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ spacecraft|length }}</span></h2>
         <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft" aria-label="新增航天器">{% icon "add" %}航天器</a>

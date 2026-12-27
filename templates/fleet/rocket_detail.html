@@ -7,7 +7,7 @@
 {% block content %}
 <div class="rocket-view">
   {% include "fleet/_performance.html" %}
-  <section aria-labelledby="stage-title">
+  <section>
     <header class="rocket-heading">
       <h2 id="stage-title">{% icon "stages" %}级序与 Δv <span>共 {{ stage_rows|length }} 级</span></h2>
       {% if stage_rows %}

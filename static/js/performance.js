@@ -2,6 +2,8 @@
 const inputs = document.getElementById("performance-inputs");
 const planButton = document.querySelector('[data-open-dialog="dlg-plan"]');
 const notice = document.getElementById("performance-stale");
+// 无效的 GET 参数也要把键盘用户带回首个出错的输入框。
+inputs?.querySelector('[aria-invalid="true"]')?.focus();
 if (inputs && notice) {
   const checkInputs = () => {
     const changed = Array.from(inputs.elements).some((field) => {

@@ -25,6 +25,7 @@
   --tblr-success-text: #4ade80;
   --tblr-warning-text: #fbbf24;
   --tblr-danger-text: #f87171;
+  --app-input-border: #71859e;
   --app-btn-accent: var(--tblr-link-color);
   --app-btn-fill: #54c6d4;
   --app-btn-ink: #08242d;
@@ -44,6 +45,7 @@
   --tblr-success-text: #166534;
   --tblr-warning-text: #92400e;
   --tblr-danger-text: #b91c1c;
+  --app-input-border: #78889d;
   --app-btn-accent: var(--tblr-primary-darken);
   --app-btn-fill: var(--tblr-primary);
   --app-btn-ink: var(--tblr-primary-fg);
@@ -65,13 +67,43 @@
   --tblr-tertiary-bg: var(--tblr-body-bg);
   --tblr-active-bg: color-mix(in srgb, var(--tblr-link-color) 12%, var(--tblr-bg-surface));
   --tblr-border-radius: .5rem;
+  --app-target: 2rem;
 }
 body { min-height: 100vh; font-variant-numeric: tabular-nums; }
 h1.h4 { font-size: 1.5rem; line-height: 1.35; overflow-wrap: anywhere; }
 h2.h5 { font-size: 1.0625rem; line-height: 1.5; }
-:focus-visible { outline: 2px solid var(--tblr-link-color) !important; outline-offset: 2px; }
+:focus-visible {
+  outline: 2px solid var(--tblr-link-color) !important;
+  outline-offset: 2px;
+  transition: none;
+}
+html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
+.app-skip:focus {
+  position: fixed;
+  z-index: 1050;
+  top: .75rem;
+  left: .75rem;
+  padding: .75rem 1rem;
+  background: var(--tblr-bg-surface);
+  border-radius: var(--tblr-border-radius);
+}
+.app-main:focus-visible { outline-offset: -3px; }
 .app-main { padding-bottom: 5.5rem; } /* 为悬浮新增按钮留出空间 */
 .min-vw-0 { min-width: 0; }
+
+/* 保留图标与文字的字号，单独扩大链接和折叠说明的点击区域。 */
+.app-trail a, :where(.app-main) a:where(:not(.btn, .app-action, .app-menu a)) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-width: var(--app-target);
+  min-height: var(--app-target);
+  max-width: 100%;
+}
+.app-main :is(p, .save-empty, .craft-details, .simulation-manual) a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 
 /* 主导航和宽窄屏共用的控件 */
 .app-layout { display: flex; min-height: 100vh; }
@@ -162,6 +194,7 @@ h2.h5 { font-size: 1.0625rem; line-height: 1.5; }
 .app-trail a:hover { color: var(--tblr-link-color); }
 .app-trail a + a::before {
   content: "";
+  flex: none;
   display: inline-block;
   width: .375rem;
   height: .375rem;
@@ -209,7 +242,7 @@ h2.h5 { font-size: 1.0625rem; line-height: 1.5; }
   overscroll-behavior: contain;
 }
 #nav-drawer::backdrop { background: rgb(3 9 21 / 65%); }
-html:has(#nav-drawer[open]) { overflow: hidden; }
+html:has(dialog[open]) { overflow: hidden; }
 #nav-drawer .app-sidebar { min-height: 100%; }
 #nav-drawer #drawer-close { display: flex; margin-left: auto; }
 @media (max-width: 991.98px) {
@@ -386,7 +419,11 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   to   { opacity: 0; transform: translateY(-1.5rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-toast, .app-toast--leaving { animation: none; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* 右下角悬浮新增按钮（文档 13 §2.2） */
@@ -508,7 +545,13 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 
 /* 原生字段、校验反馈与确认操作 */
 .app-dialog-title:focus { outline: none !important; }
-.app-dialog-title { font-weight: 600; overflow-wrap: anywhere; line-height: 1.45; }
+.app-dialog-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  max-height: 25dvh;
+  overflow-y: auto;
+}
 .app-dialog-header, .app-dialog-footer { gap: .75rem; background: var(--sidebar); }
 .app-dialog-footer { flex-wrap: wrap; }
 .app-dialog-body { overflow-wrap: anywhere; }
@@ -516,8 +559,17 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .app-field .form-label { margin-bottom: .375rem; font-weight: 500; }
 .app-field .form-text { color: var(--tblr-secondary-color); margin-top: .375rem; line-height: 1.55; }
 .app-field :is(.form-control, .form-select) { min-height: 2.5rem; }
+.app-field :is(.form-control, .form-select, .form-check-input) {
+  --tblr-control-placeholder-color: var(--tblr-secondary-color);
+  --tblr-control-border-color: var(--app-input-border);
+}
 .app-field .form-check { margin-bottom: 0; }
-.app-field summary { color: var(--tblr-link-color); cursor: pointer; }
+.app-field summary {
+  min-height: var(--app-target);
+  padding-block: .375rem;
+  color: var(--tblr-link-color);
+  cursor: pointer;
+}
 .app-field [aria-invalid="true"] { border-color: var(--tblr-danger-text); }
 .field-errors { margin-top: .375rem; font-size: .8125rem; color: var(--tblr-danger-text); }
 .app-confirm { display: flex; align-items: flex-start; gap: .75rem; line-height: 1.7; }
@@ -536,6 +588,7 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 
 @media (any-pointer: coarse), (max-width: 575.98px) {
+  :root[data-bs-theme] { --app-target: 2.75rem; }
   .app-action, .app-menu > :is(button, a), .btn:not(.app-fab) { min-height: 2.75rem; min-width: 2.75rem; }
   .app-actions .app-action::after { content: attr(data-tip); }
   .app-actions .app-action { padding-inline: .5rem; }
@@ -544,9 +597,11 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   .app-field .form-check { min-height: 2.75rem; display: flex; align-items: center; }
   .app-field .form-check-label { flex: 1; padding: .75rem 0 .75rem .5rem; }
 }
-@media (max-width: 575.98px) {
+@media (max-width: 575.98px), (max-height: 25rem) {
   .app-dialog-header, .app-dialog-footer { padding: .625rem .875rem; }
   .app-dialog-title { font-size: 1rem; }
+}
+@media (max-width: 575.98px) {
   .app-toast { gap: .5rem; padding: .5rem; }
   .app-fab { right: 1rem; bottom: 1rem; }
 }

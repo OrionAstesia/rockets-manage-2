@@ -13,6 +13,7 @@
   {% block page_styles %}{% endblock %}
 </head>
 <body>
+<a class="app-skip visually-hidden-focusable" href="#main-content">跳到主要内容</a>
 <div class="app-layout">
   <dialog id="nav-drawer" aria-label="导航菜单"></dialog>
   {% include "includes/_sidebar.html" %}
@@ -20,7 +21,7 @@
   <div class="flex-grow-1 min-vw-0">
     {% include "includes/_topbar.html" %}
     {% block subnav %}{% endblock %}
-    <main class="container-fluid px-3 px-md-4 pt-4 app-main" aria-labelledby="page-heading">
+    <main class="container-fluid px-3 px-md-4 pt-4 app-main" id="main-content" tabindex="-1" aria-labelledby="page-heading">
       {% block content %}{% endblock %}
     </main>
   </div>

@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1 至 UI-3）。
+（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1 至 UI-7）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -123,6 +123,15 @@ class NavigationTests(TestCase):
                          ["/", "/saves/", home, home + "rockets/"])
         self.assertRegex(header, f'href="{home}rockets/"' + r'\s+aria-current="location"')
 
+    def test_skip_links_lead_to_focusable_content(self):
+        html = self.client.get(reverse("ops:save_home", args=[self.save.pk])).content.decode()
+        first_link = re.search(r'<a\s[^>]+>', html).group()
+        self.assertIn('href="#main-content"', first_link)
+        for target in ("main-content", "flights", "spacecraft"):
+            with self.subTest(target=target):
+                self.assertIn(f'href="#{target}"', html)
+                self.assertRegex(html, rf'<(?:main|section) [^>]*id="{target}"[^>]*tabindex="-1"')
+
 
 class ModalShellTests(TestCase):
     """JS 引入、每个列表页都有弹窗、FAB 该有的有/该没有的没有、旧入口已清掉。"""
@@ -151,6 +160,35 @@ class ModalShellTests(TestCase):
         for url in (reverse("core:save_list"), reverse("fleet:rocket_detail", args=[self.rocket.pk])):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), "js/modal.js")
+
+    def test_accessible_references_resolve_to_unique_elements(self):
+        # 同页会渲染多个编辑表单。逐个检查标签、说明、菜单和弹窗没有指向丢失或重复的 ID。
+        FlightLog.objects.create(program=self.save, rocket=self.rocket, site=self.site, name="晨星")
+        home = reverse("ops:save_home", args=[self.save.pk])
+        for url in [*self.fab_pages(), home, home + "?action=plan", reverse("ops:schedule")]:
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                ids = re.findall(r'\sid="([^"]+)"', html)
+                self.assertEqual(len(ids), len(set(ids)))
+                references = re.findall(
+                    r'\s(?:aria-labelledby|aria-describedby|aria-controls|for|popovertarget|data-open-dialog)="([^"]+)"',
+                    html,
+                )
+                self.assertFalse({key for ref in references for key in ref.split()} - set(ids))
+
+    def test_stage_table_is_the_only_region_named_by_stage_title(self):
+        html = self.client.get(reverse("fleet:rocket_detail", args=[self.rocket.pk])).content.decode()
+        self.assertEqual(html.count('aria-labelledby="stage-title"'), 1)
+        self.assertIn('tabindex="0" role="region" aria-labelledby="stage-title"', html)
+
+    def test_manual_mass_hint_remains_available_with_a_validation_error(self):
+        url = reverse("fleet:rocket_detail", args=[self.rocket.pk])
+        html = self.client.get(url, {"payload_mass": "-1"}).content.decode()
+        field = re.search(r'<input [^>]*name="payload_mass"[^>]*>', html).group()
+        self.assertIn('aria-invalid="true"', field)
+        described_by = re.search(r'aria-describedby="([^"]+)"', field).group(1).split()
+        self.assertCountEqual(described_by, ["id_payload_mass_helptext", "id_payload_mass_error"])
+        self.assertIn('id="id_payload_mass_helptext">与已有载荷二选一。', html)
 
     def test_every_fab_page_has_a_dialog_and_the_button(self):
         for url in self.fab_pages():
@@ -220,6 +258,8 @@ class ModalShellTests(TestCase):
         menu_id = f"flight-actions-{flight.pk}"
         html = self.client.get(url).content.decode()
         self.assertIn(f'popovertarget="{menu_id}"', html)
+        self.assertIn('aria-label="执行发射 晨星"', html)
+        self.assertIn('aria-label="取消计划 晨星"', html)
         menu = html.split(f'id="{menu_id}"')[1].split("</div>")[0]
         self.assertIn("取消计划", menu)
         self.assertIn("删除日志", menu)

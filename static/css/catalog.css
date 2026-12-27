@@ -130,7 +130,6 @@
 }
 .schedule-details > span { max-width: 100%; }
 @media (any-pointer: coarse), (max-width: 575.98px) {
-  .schedule-list a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .schedule-list li, .schedule-details { row-gap: .25rem; }
 }
 @container (width < 40rem) {
