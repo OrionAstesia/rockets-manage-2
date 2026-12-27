@@ -30,8 +30,9 @@
 <div class="app-toast-zone" id="app-toasts" role="status" aria-live="polite">
   {% for message in messages %}
   <div class="app-toast app-toast--{{ message.tags }}" data-toast>
+    {% icon message.tags %}
     <span class="app-toast-text">{{ message }}</span>
-    <button type="button" class="btn-close" data-toast-close aria-label="关闭"></button>
+    <button type="button" class="app-action" data-toast-close data-tip="关闭" aria-label="关闭提示">{% icon "close" %}</button>
   </div>
   {% endfor %}
 </div>
@@ -40,11 +41,12 @@
 {# 放在 flex 容器之外：position: fixed 虽不受父容器影响，但放进去会多一个 flex item #}
 {% block fab %}
 <button type="button" class="btn btn-primary rounded-circle app-fab"
-        data-open-dialog="dlg-new" aria-label="新增" title="新增">
+        data-open-dialog="dlg-new" aria-label="{{ nav.add_label }}" data-tip="{{ nav.add_label }}">
   {% icon "add" as add_icon %}{{ add_icon|default:"+" }}
 </button>
 {% endblock %}
 
+<script src="{% static 'js/actions.js' %}" defer></script>
 <script src="{% static 'js/modal.js' %}" defer></script>
 </body>
 </html>

@@ -1,41 +1,69 @@
-// 弹窗与提示条的显示控制：只做开关/自动消失，不做 AJAX、不做前端校验（文档 12 第 7 节）。
+// 主页按查询参数从服务端加载弹窗，其他列表直接打开页内的 dialog。
 document.addEventListener("DOMContentLoaded", () => {
-  // 1) 事件委托：带 data-open-dialog 的按钮打开对应 <dialog>；带 data-close-dialog 的关闭
-  document.body.addEventListener("click", (event) => {
+  function findOpener(dialog) {
+    const button = document.querySelector('[data-open-dialog="' + dialog.id + '"]');
+    if (button || dialog.id !== "dlg-task") return button;
+    const fields = dialog.querySelector("form").elements;
+    return Array.from(document.querySelectorAll('main a[href^="?action="]')).find(link => {
+      const params = new URL(link.href).searchParams;
+      return ["action", "entity", "pk"].every(key =>
+        params.get(key) === (fields.namedItem(key)?.value ?? null)
+      );
+    });
+  }
+
+  function openDialog(dialog, opener) {
+    const menu = opener?.closest(".app-menu");
+    if (menu?.hidePopover) {
+      if (menu.matches(":popover-open")) menu.hidePopover();
+      opener = document.querySelector('[popovertarget="' + menu.id + '"]');
+    }
+    dialog.addEventListener("close", () => opener?.focus(), { once: true });
+    dialog.showModal();
+    // 定位到错误摘要或首个无效字段，保留 Django 已回填的输入。
+    const error = dialog.querySelector('[role="alert"], [aria-invalid="true"]');
+    if (error) {
+      error.focus();
+      error.scrollIntoView({ block: "center" });
+    }
+  }
+
+  document.body.addEventListener("click", event => {
     const opener = event.target.closest("[data-open-dialog]");
     if (opener) {
       const dialog = document.getElementById(opener.dataset.openDialog);
-      if (dialog) dialog.showModal();
+      if (dialog) openDialog(dialog, opener);
       return;
     }
-    const closer = event.target.closest("[data-close-dialog]");
-    if (closer) {
-      const dialog = closer.closest("dialog");
-      if (dialog) dialog.close();
+    const dialog = event.target.closest("dialog.app-dialog");
+    if (dialog && (event.target === dialog || event.target.closest("[data-close-dialog]"))) {
+      dialog.close();
     }
   });
 
-  // 2) 点弹窗外的空白（即 <dialog> 自身区域）关闭
-  document.querySelectorAll("dialog.app-dialog").forEach((dialog) => {
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-  });
+  const toOpen = document.querySelector("dialog.app-dialog[data-open]");
+  if (toOpen) openDialog(toOpen, findOpener(toOpen));
 
-  // 3) 服务端校验失败后，重新打开被标记的那个弹窗（同一元素只调一次 showModal）
-  const toOpen = document.querySelector("dialog[data-open]");
-  if (toOpen && !toOpen.open) toOpen.showModal();
-
-  // 4) 提示条：进场由 CSS 动画负责，这里只管「到时/点击 → 滑出 → 移除节点」
-  document.querySelectorAll("[data-toast]").forEach((toast) => {
+  // 停留阅读或键盘聚焦时暂停自动消失，移开后重新计时。
+  document.querySelectorAll("[data-toast]").forEach(toast => {
     const life = toast.classList.contains("app-toast--error") ? 6000 : 3500;
-    const leave = () => {
-      if (!toast.isConnected || toast.classList.contains("app-toast--leaving")) return;
+    let timer;
+    function leave() {
+      clearTimeout(timer);
+      if (toast.classList.contains("app-toast--leaving")) return;
       toast.classList.add("app-toast--leaving");
       toast.addEventListener("animationend", () => toast.remove(), { once: true });
-      setTimeout(() => toast.remove(), 600); // 兜底：reduced-motion 关掉动画时也要能移除
-    };
+      setTimeout(() => toast.remove(), 600);
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!toast.matches(":hover, :focus-within")) timer = setTimeout(leave, life);
+    }
     toast.addEventListener("click", leave);
-    setTimeout(leave, life);
+    toast.addEventListener("pointerenter", () => clearTimeout(timer));
+    toast.addEventListener("pointerleave", schedule);
+    toast.addEventListener("focusin", () => clearTimeout(timer));
+    toast.addEventListener("focusout", () => queueMicrotask(schedule));
+    schedule();
   });
 });

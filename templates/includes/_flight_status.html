@@ -1,0 +1,9 @@
+{% if flight.state == "PLANNED" %}
+  {% include "includes/_status.html" with tone="primary" symbol="planned" label=flight.get_state_display %}
+{% elif flight.state == "LAUNCHED" %}
+  {% include "includes/_status.html" with tone="primary" symbol="rockets" label=flight.get_state_display %}
+{% elif flight.state == "FAILED" %}
+  {% include "includes/_status.html" with tone="danger" symbol="warning" label=flight.get_state_display %}
+{% else %}
+  {% include "includes/_status.html" with tone="secondary" symbol="cancel" label=flight.get_state_display %}
+{% endif %}

@@ -1,0 +1,7 @@
+{% load icons %}
+<div class="app-actions">
+  <button type="button" class="app-action" data-open-dialog="{{ row.edit_id }}"
+          data-tip="编辑" aria-label="编辑{{ kind }} {{ row.obj.name }}">{% icon "edit" %}</button>
+  <button type="button" class="app-action app-danger" data-open-dialog="{{ row.del_id }}"
+          data-tip="删除" aria-label="删除{{ kind }} {{ row.obj.name }}">{% icon "delete" %}</button>
+</div>

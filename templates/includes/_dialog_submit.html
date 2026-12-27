@@ -1,0 +1,14 @@
+{% load icons %}
+<button type="submit" class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}">
+  {% if action == "delete" %}{% icon "delete" %}确认删除
+  {% elif action == "renumber" %}{% icon "renumber" %}确认重新编号
+  {% elif action == "launch" %}{% icon "rockets" %}执行发射
+  {% elif action == "register" %}{% icon "spacecraft" %}登记航天器
+  {% elif action == "plan" or action == "retry" %}{% icon "plan" %}创建计划
+  {% elif action == "reschedule" %}{% icon "schedule" %}确认改期
+  {% elif action == "cancel" %}{% icon "cancel" %}确认取消计划
+  {% elif action == "restore" %}{% icon "restore" %}恢复计划
+  {% elif action == "copy_rocket" %}{% icon "copy" %}确认复制
+  {% elif action == "insert" %}{% icon "add" %}插入一级
+  {% else %}{% icon "save" %}保存{% endif %}
+</button>

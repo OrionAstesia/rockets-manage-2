@@ -10,20 +10,20 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <span class="text-muted small">共 {{ bodies|length }} 个天体（只读，由种子数据提供）</span>
 </div>
-<div class="table-responsive">
-  <table class="table table-sm table-striped align-middle">
+<div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
+  <table class="table table-sm table-hover align-middle">
     <thead>
       <tr>
-        <th>名称</th>
-        <th class="text-end">标准重力参数 μ (m³/s²)</th>
-        <th class="text-end">半径 (m)</th>
-        <th>有大气</th>
+        <th scope="col">名称</th>
+        <th scope="col" class="text-end">标准重力参数 μ (m³/s²)</th>
+        <th scope="col" class="text-end">半径 (m)</th>
+        <th scope="col">有大气</th>
       </tr>
     </thead>
     <tbody>
       {% for body in bodies %}
       <tr>
-        <td>{{ body.name }}</td>
+        <td class="app-name">{{ body.name }}</td>
         <td class="text-end">{{ body.mu|default_if_none:"—" }}</td>
         <td class="text-end">{{ body.radius|default_if_none:"—" }}</td>
         <td>{{ body.has_atmosphere|yesno:"是,否" }}</td>

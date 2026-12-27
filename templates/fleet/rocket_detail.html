@@ -1,12 +1,12 @@
 {% extends "ops/save_base.html" %}
-{% load static %}
+{% load static icons %}
 
 {% block title %}{{ rocket.name }} · 火箭详情 · {{ save.name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
   <span class="text-secondary small">共 {{ stage_rows|length }} 级</span>
-  <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">复制火箭</button>
+  <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">{% icon "copy" %}复制火箭</button>
 </div>
 
 <details class="mb-3">
@@ -36,46 +36,46 @@
 <script defer src="{% static 'js/performance.js' %}"></script>
 
 <div class="d-flex align-items-center gap-2 flex-wrap">
-  <h2 class="h5 mb-0 me-auto">级序与 Δv</h2>
+  <h2 class="h5 mb-0 me-auto" id="stage-title">级序与 Δv</h2>
   {% if stage_rows %}
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">重新编号</button>
-    <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-insert">插入一级</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">{% icon "renumber" %}重新编号</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-insert">{% icon "add" %}插入一级</button>
   {% endif %}
 </div>
 <p class="small text-secondary my-2">
   底部为第 1 级（最先点火的起飞级）。上移、下移、插入、复制和删除后，从底部重新连续编号。复制的级放在原级上方。
 </p>
-<div class="table-responsive">
-  <table class="table table-sm table-striped align-middle">
+<div class="table-responsive" tabindex="0" role="region" aria-labelledby="stage-title">
+  <table class="table table-sm table-hover align-middle">
     <thead>
       <tr>
-        <th>级序</th>
-        <th>引擎</th>
-        <th>燃料罐</th>
-        <th class="text-end">结构质量 (t)</th>
-        <th class="text-end">燃料质量 (t)</th>
-        <th class="text-end">m₀ (t)</th>
-        <th class="text-end">m_f (t)</th>
-        <th class="text-end">Δv (m/s)</th>
-        <th class="text-end">累计 Δv (m/s)</th>
-        <th class="text-end">操作</th>
+        <th scope="col">级序</th>
+        <th scope="col">引擎</th>
+        <th scope="col">燃料罐</th>
+        <th scope="col" class="text-end">结构质量 (t)</th>
+        <th scope="col" class="text-end">燃料质量 (t)</th>
+        <th scope="col" class="text-end">m₀ (t)</th>
+        <th scope="col" class="text-end">m_f (t)</th>
+        <th scope="col" class="text-end">Δv (m/s)</th>
+        <th scope="col" class="text-end">累计 Δv (m/s)</th>
+        <th scope="col" class="text-end">操作</th>
       </tr>
     </thead>
     <tbody>
       {% for row in stage_rows reversed %}
       <tr>
-        <td>
+        <td class="app-name">
           第 {{ row.stage_order }} 级
           {% if row.stage_order < 1 %}
-            <div class="text-danger small">旧级序无效，请核对后编辑为正整数。</div>
+            <div class="text-danger small">{% icon "warning" %} 旧级序无效，请核对后编辑为正整数。</div>
           {% endif %}
         </td>
-        <td>
+        <td class="app-name">
           {% if row.stage.engine %}
             {{ row.stage.engine }}{% if row.stage.engine_count > 1 %} ×{{ row.stage.engine_count }}{% endif %}
           {% else %}—{% endif %}
         </td>
-        <td>
+        <td class="app-name">
           {% if row.stage.fuel_tank %}
             {{ row.stage.fuel_tank }}{% if row.stage.tank_count > 1 %} ×{{ row.stage.tank_count }}{% endif %}
           {% else %}—{% endif %}
@@ -87,17 +87,7 @@
         <td class="text-end">{{ row.delta_v|floatformat:0|default:"—" }}</td>
         <td class="text-end">{{ row.cumulative|floatformat:0|default:"—" }}</td>
         <td class="text-end text-nowrap">
-          <form method="post" class="btn-group btn-group-sm mb-1">
-            {% csrf_token %}
-            <input type="hidden" name="pk" value="{{ row.stage.pk }}">
-            <button class="btn btn-outline-secondary" name="action" value="up" {% if forloop.first %}disabled{% endif %}>上移</button>
-            <button class="btn btn-outline-secondary" name="action" value="down" {% if forloop.last %}disabled{% endif %}>下移</button>
-            <button class="btn btn-outline-primary" name="action" value="copy_stage">复制</button>
-          </form>
-          <div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="{{ row.edit_id }}">编辑</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-open-dialog="{{ row.del_id }}">删除</button>
-          </div>
+          {% include "fleet/_stage_actions.html" %}
         </td>
       </tr>
       {% empty %}
@@ -122,15 +112,15 @@
   m₀ = 本级干重 + 本级燃料 + 上方所有级 + 载荷。
 </p>
 
-{% include "includes/_dialog.html" with dialog_id="dlg-copy" title="复制火箭" action="copy_rocket" form=copy_form prefix="copy" is_open=open_copy %}
+{% include "includes/_dialog.html" with dialog_id="dlg-copy" title="复制火箭" object_name=rocket.name action="copy_rocket" form=copy_form prefix="copy" is_open=open_copy %}
 {% include "includes/_dialog.html" with dialog_id="dlg-insert" title="插入一级" action="insert" form=insert_form prefix="insert" is_open=open_insert %}
-{% include "includes/_dialog.html" with dialog_id="dlg-renumber" title="重新编号" action="renumber" confirm_text="按当前从下到上的顺序，从 1 开始连续编号。若存在第 0 级，它将成为第 1 级。历史日志中的失效级序保持原值。确认继续？" %}
+{% include "includes/_dialog.html" with dialog_id="dlg-renumber" title="重新编号" object_name=rocket.name action="renumber" confirm_text="按当前从下到上的顺序，从 1 开始连续编号。若存在第 0 级，它将成为第 1 级。历史日志中的失效级序保持原值。确认继续？" %}
 {% if plan_form and has_site %}
   {% include "includes/_dialog.html" with dialog_id="dlg-plan" title="创建发射计划" action="plan" form=plan_form prefix="plan" is_open=open_plan %}
 {% endif %}
-{% include "includes/_dialog.html" with dialog_id="dlg-new" title="新增一级" action="create" form=new_form prefix="new" is_open=open_new %}
+{% include "includes/_dialog.html" with dialog_id="dlg-new" title=nav.add_label action="create" form=new_form prefix="new" is_open=open_new %}
 {% for row in stage_rows %}
-  {% include "includes/_dialog.html" with dialog_id=row.edit_id title=row.stage action="update" form=row.form pk=row.stage.pk prefix=row.prefix is_open=row.open_edit %}
-  {% include "includes/_dialog.html" with dialog_id=row.del_id title=row.stage action="delete" pk=row.stage.pk confirm_text="删除此级后，剩余各级将从 1 开始重新编号。历史日志中的失效级序保持原值。此操作不可恢复。" danger=True %}
+  {% include "includes/_dialog.html" with dialog_id=row.edit_id title="编辑火箭级" object_name=row.stage action="update" form=row.form pk=row.stage.pk prefix=row.prefix is_open=row.open_edit %}
+  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除火箭级" object_name=row.stage action="delete" pk=row.stage.pk confirm_text="删除此级后，剩余各级将从 1 开始重新编号。历史日志中的失效级序保持原值。此操作不可恢复。" danger=True %}
 {% endfor %}
 {% endblock %}

@@ -224,7 +224,10 @@ class SaveHomeView(TemplateView):
             return redirect("ops:save_home", self.save.pk)
         return self.render_to_response(self.get_context_data(
             dialog_action=action, dialog_title=title, target=flight, form=form,
-            confirm_text="确认变更这条发射计划的状态？",
+            confirm_text=(
+                "确认变更为已取消？计划会移出发射日程，仍可在存档主页恢复。"
+                if action == "cancel" else "确认变更为计划中？任务将重新列入发射日程。"
+            ),
         ))
 
     def action_form(self, action, flight, data):

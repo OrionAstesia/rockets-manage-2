@@ -1,0 +1,16 @@
+{% load icons %}
+<form method="post" class="app-actions">
+  {% csrf_token %}
+  <input type="hidden" name="pk" value="{{ row.stage.pk }}">
+  <button type="submit" class="app-action" name="action" value="up" {% if forloop.first %}disabled{% endif %}
+          data-tip="上移" aria-label="上移第 {{ row.stage_order }} 级">{% icon "up" %}</button>
+  <button type="submit" class="app-action" name="action" value="down" {% if forloop.last %}disabled{% endif %}
+          data-tip="下移" aria-label="下移第 {{ row.stage_order }} 级">{% icon "down" %}</button>
+  <button type="button" class="app-action" popovertarget="stage-actions-{{ row.stage.pk }}"
+          data-tip="更多" aria-label="第 {{ row.stage_order }} 级的更多操作">{% icon "more" %}</button>
+  <div class="app-menu" popover="auto" id="stage-actions-{{ row.stage.pk }}">
+    <button type="button" data-open-dialog="{{ row.edit_id }}">{% icon "edit" %}编辑第 {{ row.stage_order }} 级</button>
+    <button type="submit" name="action" value="copy_stage">{% icon "copy" %}复制第 {{ row.stage_order }} 级</button>
+    <button type="button" class="app-danger" data-open-dialog="{{ row.del_id }}">{% icon "delete" %}删除第 {{ row.stage_order }} 级</button>
+  </div>
+</form>

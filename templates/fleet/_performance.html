@@ -1,20 +1,17 @@
+{% load icons %}
 <section class="card shadow-sm mb-4" aria-labelledby="performance-title">
   <div class="card-body">
     <h2 class="h5 mb-3" id="performance-title">起飞性能</h2>
     <form method="get" class="row g-2 align-items-end" id="performance-inputs">
       {% for field in simulation %}
         <div class="{% if field.name == 'payload' %}col-md-4{% else %}col-md-3{% endif %}">
-          <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
+          {% include "includes/_field.html" %}
         </div>
       {% endfor %}
       <div class="col-md-2">
-        <button type="submit" class="btn btn-primary w-100">计算</button>
+        <button type="submit" class="btn btn-primary w-100">{% icon "calculate" %}计算</button>
       </div>
     </form>
-    {% for field in simulation %}
-      {% for error in field.errors %}<div class="text-danger mt-2 small">{{ field.label }} · {{ error }}</div>{% endfor %}
-    {% endfor %}
     {% if performance %}
       <div class="performance-metrics row row-cols-2 row-cols-xl-4 g-3 my-2 py-2 bg-body-tertiary rounded mx-0">
         <div class="mt-1">
@@ -43,11 +40,11 @@
       </div>
       {% if performance.issues %}
         <div class="alert alert-warning small p-2 mt-2 mb-0">
-          {% for issue in performance.issues %}<div>{{ issue }}</div>{% endfor %}
+          {% for issue in performance.issues %}<div>{% icon "warning" %} {{ issue }}</div>{% endfor %}
         </div>
       {% endif %}
       {% if performance.twr and performance.twr <= 1 %}
-        <div class="text-danger small mt-2">推重比不超过 1，当前推力不足以垂直起飞。</div>
+        <div class="text-danger small mt-2">{% icon "warning" %} 推重比不超过 1，当前推力不足以垂直起飞。</div>
       {% endif %}
       <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
         {% if manual %}
@@ -56,8 +53,8 @@
         {% elif not has_site %}
           <a class="btn btn-sm btn-outline-primary" href="{% url 'ops:save_sites' rocket.program_id %}">先添加发射场</a>
         {% else %}
-          <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-plan">创建发射计划</button>
-          <span id="performance-stale" class="small text-secondary" hidden>参数已更改，请重新计算后再创建计划。</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-plan">{% icon "plan" %}创建发射计划</button>
+          <span role="status" id="performance-stale" class="small text-secondary" hidden>参数已更改，请重新计算后再创建计划。</span>
         {% endif %}
       </div>
     {% endif %}

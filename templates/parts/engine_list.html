@@ -4,25 +4,25 @@
 
 {% block content %}
 <p class="text-muted small">共 {{ engines|length }} 个引擎</p>
-<div class="table-responsive">
-  <table class="table table-sm table-striped align-middle">
+<div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
+  <table class="table table-sm table-hover align-middle">
     <thead>
       <tr>
-        <th>名称</th>
-        <th class="text-end">直径 (m)</th>
-        <th class="text-end">干重 (t)</th>
-        <th class="text-end">海平面推力 (kN)</th>
-        <th class="text-end">真空推力 (kN)</th>
-        <th class="text-end">海平面比冲 (s)</th>
-        <th class="text-end">真空比冲 (s)</th>
-        <th class="text-end">造价 (√)</th>
-        <th class="text-end">操作</th>
+        <th scope="col">名称</th>
+        <th scope="col" class="text-end">直径 (m)</th>
+        <th scope="col" class="text-end">干重 (t)</th>
+        <th scope="col" class="text-end">海平面推力 (kN)</th>
+        <th scope="col" class="text-end">真空推力 (kN)</th>
+        <th scope="col" class="text-end">海平面比冲 (s)</th>
+        <th scope="col" class="text-end">真空比冲 (s)</th>
+        <th scope="col" class="text-end">造价 (√)</th>
+        <th scope="col" class="text-end">操作</th>
       </tr>
     </thead>
     <tbody>
       {% for row in rows %}
       <tr>
-        <td>{{ row.obj.name }}</td>
+        <td class="app-name">{{ row.obj.name }}</td>
         <td class="text-end">{{ row.obj.diameter|default_if_none:"—" }}</td>
         <td class="text-end">{{ row.obj.dry_mass }}</td>
         <td class="text-end">{{ row.obj.thrust_asl }}</td>
@@ -31,8 +31,7 @@
         <td class="text-end">{{ row.obj.isp_vac }}</td>
         <td class="text-end">{{ row.obj.cost }}</td>
         <td class="text-end text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="{{ row.edit_id }}">编辑</button>
-          <button type="button" class="btn btn-sm btn-outline-danger" data-open-dialog="{{ row.del_id }}">删除</button>
+          {% include "includes/_row_actions.html" with kind="引擎" %}
         </td>
       </tr>
       {% empty %}
@@ -42,9 +41,9 @@
   </table>
 </div>
 
-{% include "includes/_dialog.html" with dialog_id="dlg-new" title="新增引擎" action="create" form=new_form prefix="new" is_open=open_new %}
+{% include "includes/_dialog.html" with dialog_id="dlg-new" title=nav.add_label action="create" form=new_form prefix="new" is_open=open_new %}
 {% for row in rows %}
-  {% include "includes/_dialog.html" with dialog_id=row.edit_id title=row.obj.name action="update" form=row.form pk=row.obj.pk prefix=row.prefix is_open=row.open_edit %}
-  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除引擎" action="delete" pk=row.obj.pk confirm_text="确定删除这个引擎？被火箭的级引用时会被拦下。此操作不可恢复。" danger=True %}
+  {% include "includes/_dialog.html" with dialog_id=row.edit_id title="编辑引擎" object_name=row.obj.name action="update" form=row.form pk=row.obj.pk prefix=row.prefix is_open=row.open_edit %}
+  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除引擎" object_name=row.obj.name action="delete" pk=row.obj.pk confirm_text="确定删除这个引擎？被火箭的级引用时会被拦下。此操作不可恢复。" danger=True %}
 {% endfor %}
 {% endblock %}

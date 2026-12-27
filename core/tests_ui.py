@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1、UI-2）。
+（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1 至 UI-3）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -15,8 +15,8 @@ from django.urls import reverse
 from core.models import Body
 from core.templatetags.icons import CRAFT_ICONS, ICONS, PAYLOAD_ICONS, icon
 from fleet.models import PayloadType, Rocket, RocketStage
-from ops.models import Save
-from spaceflight.models import CraftType, Site, Spacecraft
+from ops.models import FlightLog, FlightState, Save
+from spaceflight.models import CraftType, Site, Situation, Spacecraft
 
 
 def app_css():
@@ -41,7 +41,7 @@ class ThemeTests(TestCase):
         styles = ["vendor/tabler-core/tabler.min.css", "css/app.css"]
         self.assertLess(html.index("js/theme.js"), html.index(styles[0]))
         self.assertLess(html.index(styles[0]), html.index(styles[1]))
-        for asset in ["js/theme.js", "js/navigation.js", *styles]:
+        for asset in ["js/theme.js", "js/navigation.js", "js/actions.js", *styles]:
             self.assertIn(asset, html)
             self.assertTrue(finders.find(asset), asset)
         fonts = re.findall(r'url\("\.\./(vendor/[^"]+\.woff2)"\)', app_css())
@@ -162,13 +162,76 @@ class ModalShellTests(TestCase):
                 self.assertContains(response, 'name="action"')                   # action 分流字段
 
     def test_fab_has_aria_label(self):
-        self.assertContains(self.client.get(reverse("core:save_list")), 'aria-label="新增"')
+        labels = ["新增存档", "新增火箭", "新增载荷", "新增发射场",
+                  "新增一级", "新增引擎", "新增燃料罐", "新增科学设备"]
+        for url, label in zip(self.fab_pages(), labels, strict=True):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), f'aria-label="{label}"')
 
     def test_fab_is_absent_where_there_is_nothing_to_add(self):
         """主页、发射日程、天体页（只读）没有「新增」语义，右下角不放按钮。"""
         for url in (reverse("core:home"), reverse("ops:schedule"), reverse("parts:body_list")):
             with self.subTest(url=url):
                 self.assertNotContains(self.client.get(url), 'data-open-dialog="dlg-new"')
+
+    def test_row_controls_and_confirmation_identify_the_same_object(self):
+        self.save.name = '探索 <II> & "B"'
+        self.save.save()
+        html = self.client.get(reverse("core:save_list")).content.decode()
+        name = "探索 &lt;II&gt; &amp; &quot;B&quot;"
+        for verb in ("编辑", "删除"):
+            self.assertIn(f'aria-label="{verb}存档 {name}"', html)
+        dialog_id = f"dlg-del-{self.save.pk}"
+        confirmation = html.split(f'id="{dialog_id}"')[1].split("</dialog>")[0]
+        self.assertIn(f'aria-labelledby="{dialog_id}-title"', confirmation)
+        self.assertIn(f"删除存档 · {name}", confirmation)
+        self.assertIn("此操作不可恢复", confirmation)
+        self.assertIn("确认删除", confirmation)
+
+    def test_invalid_input_keeps_values_and_links_error_to_control(self):
+        response = self.client.post(reverse("core:save_list"), {
+            "action": "create", "prefix": "new", "new-name": "",
+            "new-game_mode": "SCIENCE", "new-start_date": "2026-02-01",
+        })
+        self.assertContains(response, 'id="dlg-new" data-open="1"')
+        self.assertContains(response, 'value="2026-02-01"')
+        self.assertContains(response, 'value="SCIENCE" selected')
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'aria-describedby="id_new-name_error"')
+        self.assertContains(response, 'id="id_new-name_error"', count=1)
+
+    def test_stage_actions_disable_only_out_of_bounds_directions(self):
+        RocketStage.objects.create(rocket=self.rocket, stage_order=2, structure_mass=0.2)
+        html = self.client.get(reverse("fleet:rocket_detail", args=[self.rocket.pk])).content.decode()
+        buttons = re.findall(r'<button [^>]*value="(?:up|down)"[^>]*>', html)
+        self.assertEqual(len(buttons), 4)
+        for label in ("上移第 1 级", "下移第 1 级", "上移第 2 级", "下移第 2 级"):
+            tag = next(button for button in buttons if f'aria-label="{label}"' in button)
+            self.assertEqual("disabled" in tag, label in ("上移第 2 级", "下移第 1 级"))
+        for pk in self.rocket.stages.values_list("pk", flat=True):
+            self.assertIn(f'popovertarget="stage-actions-{pk}"', html)
+            menu = html.split(f'id="stage-actions-{pk}"')[1].split("</div>")[0]
+            self.assertIn('name="action" value="copy_stage"', menu)
+            self.assertIn(f'data-open-dialog="dlg-del-{pk}"', menu)
+
+    def test_flight_menu_and_status_are_distinct_from_deletion_and_result(self):
+        url = reverse("ops:save_home", args=[self.save.pk])
+        flight = FlightLog.objects.create(program=self.save, rocket=self.rocket, site=self.site, name="晨星")
+        menu_id = f"flight-actions-{flight.pk}"
+        html = self.client.get(url).content.decode()
+        self.assertIn(f'popovertarget="{menu_id}"', html)
+        menu = html.split(f'id="{menu_id}"')[1].split("</div>")[0]
+        self.assertIn("取消计划", menu)
+        self.assertIn("删除日志", menu)
+        flight.state = FlightState.LAUNCHED
+        flight.result_code = 0
+        flight.save()
+        Spacecraft.objects.create(program=self.save, name="飞船", body=self.body,
+                                  is_active=False, situation=Situation.DESTROYED)
+        html = self.client.get(url).content.decode()
+        self.assertNotIn("取消计划", html)
+        for label in ("已发射", "结果 成功", "已退役", "已损毁"):
+            self.assertIn(label, html)
 
     def test_old_new_entry_links_are_gone(self):
         """旧的「右上角 + 新增 / + 新增一级」链接不该再出现。"""

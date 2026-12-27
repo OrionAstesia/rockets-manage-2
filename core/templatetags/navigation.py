@@ -25,6 +25,18 @@ REFERENCE_TABS = (
 )
 
 
+ADD_LABELS = {
+    "core:save_list": "新增存档",
+    "ops:save_rockets": "新增火箭",
+    "ops:save_payloads": "新增载荷",
+    "ops:save_sites": "新增发射场",
+    "fleet:rocket_detail": "新增一级",
+    "parts:engine_list": "新增引擎",
+    "parts:fueltank_list": "新增燃料罐",
+    "parts:instrument_list": "新增科学设备",
+}
+
+
 def _links(entries, active, page, *args):
     for route, label, icon in entries:
         yield {
@@ -67,4 +79,7 @@ def navigation(context):
         title = context["rocket"].name
     else:
         title = next((link["label"] for link in tabs or modules if link["current"]), "主页")
-    return {"modules": modules, "tabs": tabs, "parents": parents, "title": title}
+    return {
+        "modules": modules, "tabs": tabs, "parents": parents, "title": title,
+        "add_label": ADD_LABELS.get(page),
+    }
