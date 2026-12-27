@@ -49,6 +49,31 @@ class PerformanceTests(ThreeStageRocketMixin, TestCase):
         self.assertAlmostEqual(mun["performance"]["twr"], 600 / (21.1 * self.mun.mu / self.mun.radius ** 2))
         self.assertEqual(kerbin["total_dv"], mun["total_dv"])
 
+    def test_metrics_and_stage_shares_describe_calculated_payload(self):
+        response = self.client.get(self.url, {"payload": self.payload.pk})
+        self.assertContains(response, "<dd>22.10</dd>")
+        self.assertContains(response, "<dd>250.0</dd>")
+        self.assertContains(response, "<dd>1.15</dd>")
+        self.assertContains(response, "探测器 · 2.0 t")
+        self.assertContains(response, "第 1 级全推力 · 海平面")
+        self.assertContains(response, 'class="dv-share"', count=3)
+        total = response.context["total_dv"]
+        for row in response.context["stage_rows"]:
+            share = round(row["delta_v"] / total * 100)
+            self.assertContains(response, f'width: {share}%')
+
+    def test_low_twr_and_stale_notice_are_independent_of_planning(self):
+        response = self.client.get(self.url, {"payload_mass": 50})
+        self.assertContains(response, "当前推力不足以垂直起飞")
+        self.assertContains(response, 'id="performance-stale"')
+        self.assertNotContains(response, 'data-open-dialog="dlg-plan"')
+        self.site.delete()
+        response = self.client.get(self.url)
+        self.assertContains(response, "先添加发射场")
+        self.assertContains(response, 'id="performance-stale"')
+        self.assertNotContains(response, "当前推力不足以垂直起飞")
+        self.assertNotContains(response, 'id="dlg-plan"')
+
     def test_invalid_and_foreign_payloads_are_not_treated_as_empty(self):
         other = Save.objects.create(name="其他存档")
         foreign = other.payloads.create(name="外存档月球车", mass=22.0)
@@ -59,6 +84,8 @@ class PerformanceTests(ThreeStageRocketMixin, TestCase):
                 self.assertTrue(response.context["simulation"].errors)
                 self.assertNotContains(response, "外存档月球车")
                 self.assertNotContains(response, 'id="dlg-plan"')
+                self.assertNotContains(response, 'class="performance-metrics"')
+                self.assertContains(response, "请修正模拟参数后重新计算")
                 self.assertNotIn("performance", response.context)
 
     def test_missing_data_does_not_turn_partial_sum_into_total(self):
@@ -67,6 +94,9 @@ class PerformanceTests(ThreeStageRocketMixin, TestCase):
         response = self.client.get(self.url, {"body": unknown.pk})
         self.assertContains(response, "第 2 级 Δv 不完整")
         self.assertContains(response, "重力参数或半径")
+        self.assertNotContains(response, 'class="dv-share"')
+        self.assertContains(response, 'class="total-dv">—')
+        self.assertContains(response, "测试引擎 ×0")
         self.assertIsNone(response.context["performance"]["twr"])
         self.assertIsNone(response.context["total_dv"])
         self.assertIsNotNone(response.context["stage_rows"][2]["delta_v"])

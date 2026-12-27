@@ -265,8 +265,7 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 .table.table-sm { --tblr-table-cell-padding-x: .75rem; --tblr-table-cell-padding-y: .625rem; }
 .table thead th { text-transform: none; letter-spacing: normal; }
 .table td:not([colspan]) { white-space: nowrap; }
-.table td.text-end:not(.text-nowrap), .performance-metrics .fs-4 { font-family: var(--tblr-font-monospace); }
-.performance-metrics .fs-4 { font-size: 1.5rem !important; overflow-wrap: anywhere; }
+.table td.text-end:not(.text-nowrap) { font-family: var(--tblr-font-monospace); }
 /* 实心按钮用于执行和确认，新增入口与辅助操作保留较轻的视觉层级。 */
 .btn-primary, .btn-danger {
   --tblr-btn-gradient: none;

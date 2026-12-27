@@ -1,0 +1,154 @@
+/* 断点取自内容区，折叠侧栏后可直接使用多出的宽度。 */
+.rocket-view {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.rocket-heading, .simulation-footer, .simulation-conditions, .simulation-manual {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.rocket-heading, .simulation-footer { justify-content: space-between; }
+.rocket-heading { margin-bottom: .75rem; }
+.rocket-heading h2 { display: flex; align-items: center; font-size: 1.0625rem; margin: 0; }
+.rocket-heading h2 span { margin-left: .75rem; font-size: .8125rem; font-weight: 400; color: var(--tblr-secondary-color); }
+.rocket-panel {
+  background: var(--tblr-bg-surface);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+
+/* 模拟输入、四项指标与计算条件 */
+.simulation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.25rem; }
+#performance-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto;
+  gap: .75rem;
+}
+#performance-inputs .app-field { margin: 0; }
+#performance-inputs button { align-self: start; margin-top: 1.625rem; min-height: 2.5rem; }
+@media (any-pointer: coarse), (max-width: 575.98px) {
+  #performance-inputs button { min-height: 2.75rem; }
+}
+.performance-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-border-color);
+  overflow: hidden;
+}
+.performance-metrics > div { padding: 1rem 1.25rem; background: var(--sidebar); }
+.performance-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  font-weight: 500;
+  font-size: .8125rem;
+  color: var(--tblr-secondary-color);
+}
+.performance-metrics dt span { margin-left: auto; }
+.performance-metrics dt .icon { --tblr-icon-size: 1.125rem; color: var(--tblr-link-color); }
+.performance-metrics dd { margin: .5rem 0 0; font: 600 clamp(1.5rem, 2.5cqi, 1.75rem)/1.2 var(--tblr-font-monospace); }
+.total-dv, .stage-first { color: var(--tblr-link-color); }
+.simulation-conditions, .simulation-manual, .simulation-warning, .stage-direction, .rocket-notes {
+  font-size: .8125rem;
+  color: var(--tblr-secondary-color);
+}
+.simulation-conditions { gap: .5rem 1.25rem; }
+.simulation-conditions .icon, .simulation-warning .icon, .stage-invalid .icon, .stage-empty .icon {
+  --tblr-icon-size: 1.125rem;
+  margin-right: .375rem;
+  vertical-align: -.25em;
+}
+.simulation-warning {
+  padding: .625rem .75rem;
+  color: var(--tblr-warning-text);
+  background: color-mix(in srgb, currentColor 8%, var(--tblr-bg-surface));
+  border-radius: .375rem;
+  line-height: 1.65;
+}
+.twr-low, .stage-invalid { color: var(--tblr-danger-text); }
+
+/* 级序表 */
+.stage-direction { margin: 0 0 .75rem; }
+.stage-empty { padding: 1.5rem 1rem; margin: 0; color: var(--tblr-secondary-color); }
+.stage-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.stage-table tbody tr:last-child th { border-bottom: 0; }
+.stage-first, .stage-invalid { display: block; margin-top: .25rem; font-size: .75rem; }
+.stage-invalid { white-space: normal; min-width: 6rem; }
+.stage-table td.stage-parts { min-width: 9rem; max-width: 20rem; white-space: normal; }
+.stage-parts > div { display: flex; align-items: center; gap: .5rem; }
+.stage-parts > div + div { color: var(--tblr-secondary-color); margin-top: .25rem; }
+.stage-parts .icon { --tblr-icon-size: 1rem; flex: none; color: var(--tblr-secondary-color); }
+.stage-table .text-end > span { display: none; }
+.stage-table .stage-cumulative { font-weight: 600; color: var(--tblr-link-color); }
+.dv-share {
+  margin: .375rem 0 0 auto;
+  max-width: 5rem;
+  height: .25rem;
+  border-radius: 1rem;
+  background: var(--tblr-border-color);
+}
+.dv-share > div { height: 100%; border-radius: inherit; background: var(--tblr-link-color); }
+
+.rocket-notes details + details { border-top: 1px solid var(--tblr-border-color); }
+.rocket-notes summary { padding: .875rem 1rem; color: var(--tblr-body-color); cursor: pointer; }
+.rocket-notes details > :is(dl, div) { padding: 0 1rem 1rem; margin: 0; line-height: 1.7; }
+.rocket-notes p:last-child, .rocket-specs dd { margin-bottom: 0; }
+.rocket-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.rocket-specs dt { font-weight: 500; }
+.rocket-specs dd { color: var(--tblr-body-color); }
+.rocket-specs > div:last-child { grid-column: 1 / -1; }
+
+/* 同一份表格在窄屏按级分组。保留列标题供读屏访问。 */
+@container (width < 60rem) {
+  .stage-table, .stage-table table, .stage-table tbody { display: block; }
+  .stage-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stage-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem;
+  }
+  .stage-table tr + tr { border-top: 1px solid var(--tblr-border-color); }
+  .stage-table .table tbody tr > * { padding: 0; border: 0; white-space: normal; }
+  .stage-table th[scope="row"] { grid-column: 1 / 2; }
+  .stage-table td.stage-parts { grid-column: 2 / 5; min-width: 0; max-width: none; }
+  .stage-actions { grid-area: 1 / 5 / 2 / -1; }
+  .stage-table .app-actions { flex-wrap: wrap; }
+  .stage-table .text-end { align-self: start; }
+  .stage-table .text-end > span {
+    display: block;
+    margin-bottom: .25rem;
+    color: var(--tblr-secondary-color);
+    font: 400 .75rem var(--tblr-font-sans-serif);
+  }
+  .simulation { padding: 1rem; }
+  .performance-metrics > div { padding: .875rem; }
+}
+@container (width < 42rem) {
+  #performance-inputs, .performance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #performance-inputs .app-field:first-child, #performance-inputs button { grid-column: 1 / -1; }
+  #performance-inputs button { margin-top: 0; }
+  .stage-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-table th[scope="row"], .stage-table td.stage-parts, .stage-actions { grid-area: auto / 1 / auto / -1; }
+  .stage-first { display: inline; margin-left: .5rem; }
+  .stage-table .app-actions { border-top: 1px solid var(--tblr-border-color); padding-top: .5rem; }
+  .simulation-conditions { flex-direction: column; align-items: start; }
+  .simulation-footer > .btn { width: 100%; }
+}
+@container (width < 26rem) {
+  .performance-metrics > div { padding: .75rem .625rem; }
+  .performance-metrics dt { flex-wrap: wrap; font-size: .75rem; }
+}
+@container (width < 21rem) {
+  #performance-inputs { grid-template-columns: minmax(0, 1fr); }
+}

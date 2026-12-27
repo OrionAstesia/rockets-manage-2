@@ -2,115 +2,56 @@
 {% load static icons %}
 
 {% block title %}{{ rocket.name }} · 火箭详情 · {{ save.name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/rocket.css' %}">{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
-  <span class="text-secondary small">共 {{ stage_rows|length }} 级</span>
-  <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">{% icon "copy" %}复制火箭</button>
-</div>
+<div class="rocket-view">
+  {% include "fleet/_performance.html" %}
+  <section aria-labelledby="stage-title">
+    <header class="rocket-heading">
+      <h2 id="stage-title">{% icon "stages" %}级序与 Δv <span>共 {{ stage_rows|length }} 级</span></h2>
+      {% if stage_rows %}
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">{% icon "renumber" %}重新编号</button>
+          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-insert">{% icon "add" %}插入一级</button>
+        </div>
+      {% endif %}
+    </header>
+    {% if stage_rows %}
+      <p class="stage-direction" id="stage-direction">底部第 1 级是最先点火的起飞级。Δv 自下而上累加。</p>
+      {% include "fleet/_stage_table.html" %}
+    {% else %}
+      <p class="rocket-panel stage-empty">{% icon "stages" %}这枚火箭还没有配置级。点右下角的「＋」添加一级。</p>
+    {% endif %}
+  </section>
 
-<details class="mb-3">
-  <summary class="text-secondary small">型号参数与备注</summary>
-  <div class="card-body">
-    <dl class="row mb-0 small">
-      <dt class="col-sm-2">所属存档</dt><dd class="col-sm-4">{{ rocket.program }}</dd>
-      <dt class="col-sm-2">系列</dt><dd class="col-sm-4">{{ rocket.series|default:"—" }}</dd>
-
-      <dt class="col-sm-2">制造商</dt><dd class="col-sm-4">{{ rocket.manufacturer|default:"—" }}</dd>
-      <dt class="col-sm-2">最大直径</dt>
-      <dd class="col-sm-4">{{ rocket.diameter|default_if_none:"—" }}{% if rocket.diameter %} m{% endif %}</dd>
-
-      <dt class="col-sm-2">首飞日期</dt>
-      <dd class="col-sm-4">{{ rocket.first_flight_date|default_if_none:"—" }}</dd>
-      <dt class="col-sm-2">乘员容量</dt><dd class="col-sm-4">{{ rocket.crew_capacity }}</dd>
-
-      <dt class="col-sm-2">造价 (√)</dt><dd class="col-sm-4">{{ rocket.cost }}</dd>
-      <dt class="col-sm-2">可回收复用</dt>
-      <dd class="col-sm-4">{{ rocket.is_reusable|yesno:"是,否" }}</dd>
-      <dt class="col-sm-2">备注</dt><dd class="col-sm-4">{{ rocket.note|default:"—" }}</dd>
-    </dl>
+  <div class="rocket-panel rocket-notes">
+    <details>
+      <summary>级序与计算说明</summary>
+      <div>
+        <p>移动、插入、复制或删除后，从底部开始连续编号。复制的级放在原级上方。历史日志中的失效级序保持原值。</p>
+        <p>m₀ 是点火质量，包含本级干重、本级燃料、上方所有级和载荷。m_f 是燃尽质量，等于 m₀ 减去本级燃料质量。</p>
+        <p>单级 Δv = <code>Isp × g₀ × ln(m₀ / m_f)</code>。第 1 级用海平面比冲，其余级用真空比冲。标准重力 g₀ 恒为 9.80665 m/s²，与所在天体无关。单级 Δv 下的横条表示该级占总 Δv 的比例，仅在总量可计算时显示。</p>
+        <p>起飞推重比 = 第 1 级全推力 ÷（起飞质量 × 天体表面重力）。有大气时采用海平面推力，无大气时采用真空推力。</p>
+      </div>
+    </details>
+    <details>
+      <summary>型号参数与备注</summary>
+      <dl class="rocket-specs">
+        <div><dt>所属存档</dt><dd>{{ rocket.program }}</dd></div>
+        <div><dt>系列</dt><dd>{{ rocket.series|default:"—" }}</dd></div>
+        <div><dt>制造商</dt><dd>{{ rocket.manufacturer|default:"—" }}</dd></div>
+        <div><dt>最大直径</dt><dd>{{ rocket.diameter|default_if_none:"—" }}{% if rocket.diameter != None %} m{% endif %}</dd></div>
+        <div><dt>首飞日期</dt><dd>{{ rocket.first_flight_date|default_if_none:"—" }}</dd></div>
+        <div><dt>乘员容量</dt><dd>{{ rocket.crew_capacity }}</dd></div>
+        <div><dt>造价 (√)</dt><dd>{{ rocket.cost }}</dd></div>
+        <div><dt>可回收复用</dt><dd>{{ rocket.is_reusable|yesno:"是,否" }}</dd></div>
+        <div><dt>备注</dt><dd>{{ rocket.note|default:"—" }}</dd></div>
+      </dl>
+    </details>
   </div>
-</details>
-
-{% include "fleet/_performance.html" %}
+</div>
 <script defer src="{% static 'js/performance.js' %}"></script>
-
-<div class="d-flex align-items-center gap-2 flex-wrap">
-  <h2 class="h5 mb-0 me-auto" id="stage-title">级序与 Δv</h2>
-  {% if stage_rows %}
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">{% icon "renumber" %}重新编号</button>
-    <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-insert">{% icon "add" %}插入一级</button>
-  {% endif %}
-</div>
-<p class="small text-secondary my-2">
-  底部为第 1 级（最先点火的起飞级）。上移、下移、插入、复制和删除后，从底部重新连续编号。复制的级放在原级上方。
-</p>
-<div class="table-responsive" tabindex="0" role="region" aria-labelledby="stage-title">
-  <table class="table table-sm table-hover align-middle">
-    <thead>
-      <tr>
-        <th scope="col">级序</th>
-        <th scope="col">引擎</th>
-        <th scope="col">燃料罐</th>
-        <th scope="col" class="text-end">结构质量 (t)</th>
-        <th scope="col" class="text-end">燃料质量 (t)</th>
-        <th scope="col" class="text-end">m₀ (t)</th>
-        <th scope="col" class="text-end">m_f (t)</th>
-        <th scope="col" class="text-end">Δv (m/s)</th>
-        <th scope="col" class="text-end">累计 Δv (m/s)</th>
-        <th scope="col" class="text-end">操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in stage_rows reversed %}
-      <tr>
-        <td class="app-name">
-          第 {{ row.stage_order }} 级
-          {% if row.stage_order < 1 %}
-            <div class="text-danger small">{% icon "warning" %} 旧级序无效，请核对后编辑为正整数。</div>
-          {% endif %}
-        </td>
-        <td class="app-name">
-          {% if row.stage.engine %}
-            {{ row.stage.engine }}{% if row.stage.engine_count > 1 %} ×{{ row.stage.engine_count }}{% endif %}
-          {% else %}—{% endif %}
-        </td>
-        <td class="app-name">
-          {% if row.stage.fuel_tank %}
-            {{ row.stage.fuel_tank }}{% if row.stage.tank_count > 1 %} ×{{ row.stage.tank_count }}{% endif %}
-          {% else %}—{% endif %}
-        </td>
-        <td class="text-end">{{ row.stage.structure_mass|floatformat:2 }}</td>
-        <td class="text-end">{{ row.fuel_mass|floatformat:2 }}</td>
-        <td class="text-end">{{ row.m0|floatformat:2 }}</td>
-        <td class="text-end">{{ row.mf|floatformat:2 }}</td>
-        <td class="text-end">{{ row.delta_v|floatformat:0|default:"—" }}</td>
-        <td class="text-end">{{ row.cumulative|floatformat:0|default:"—" }}</td>
-        <td class="text-end text-nowrap">
-          {% include "fleet/_stage_actions.html" %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="10" class="text-muted">这枚火箭还没有配置级。点右下角的 <strong>+</strong> 添加一级。</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <th colspan="8" class="text-end">总 Δv</th>
-        <th class="text-end">{{ total_dv|floatformat:0|default:"—" }} m/s</th>
-        <th></th>
-      </tr>
-    </tfoot>
-  </table>
-</div>
-
-<p class="text-muted small mb-0">
-  逐级 Δv = <code>Isp × g₀ × ln(m₀ / m_f)</code>，其中 <code>g₀</code> 恒为标准重力 9.80665 m/s²，
-  <strong>与所在天体无关</strong>（用当地重力会算错）。第 1 级用海平面比冲，其余级用真空比冲。
-  m₀ = 本级干重 + 本级燃料 + 上方所有级 + 载荷。
-</p>
 
 {% include "includes/_dialog.html" with dialog_id="dlg-copy" title="复制火箭" object_name=rocket.name action="copy_rocket" form=copy_form prefix="copy" is_open=open_copy %}
 {% include "includes/_dialog.html" with dialog_id="dlg-insert" title="插入一级" action="insert" form=insert_form prefix="insert" is_open=open_insert %}

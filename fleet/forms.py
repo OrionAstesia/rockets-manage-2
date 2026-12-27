@@ -45,7 +45,7 @@ class PerformanceForm(forms.Form):
     )
     payload_mass = forms.FloatField(
         label="手动测试质量 (t)", required=False, min_value=0,
-        widget=forms.NumberInput(attrs={"class": "form-control", "placeholder": "留空使用左侧选择"}),
+        widget=forms.NumberInput(attrs={"class": "form-control", "placeholder": "与已有载荷二选一"}),
     )
     body = forms.ModelChoiceField(
         label="起飞天体", queryset=Body.objects.all(), required=False, empty_label="请选择天体",
