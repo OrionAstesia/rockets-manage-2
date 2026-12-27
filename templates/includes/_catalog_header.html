@@ -1,0 +1,13 @@
+{% load icons %}
+<header class="catalog-heading">
+  <div>
+    {% if save %}
+      <span class="catalog-scope">{% icon "saves" %}{{ save.get_game_mode_display }}</span>
+      <span>开始日期 {{ save.start_date|default_if_none:"未设置" }}</span>
+    {% else %}
+      <span class="catalog-scope">{% icon "reference" %}跨存档共用</span>
+      {% if not nav.add_label %}<span>只读 · 种子数据</span>{% endif %}
+    {% endif %}
+  </div>
+  <strong>共 {{ object_list|length }} {{ unit|default:"个" }}{{ nav.title }}</strong>
+</header>

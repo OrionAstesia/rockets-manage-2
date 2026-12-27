@@ -1,45 +1,48 @@
 {% extends "parts/reference_base.html" %}
+{% load icons static %}
 
 {% block title %}燃料罐 · 参考数据{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
 
 {% block content %}
-<p class="text-muted small">共 {{ fuel_tanks|length }} 个燃料罐</p>
-<div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
-  <table class="table table-sm table-hover align-middle">
-    <thead>
-      <tr>
-        <th scope="col">名称</th>
-        <th scope="col" class="text-end">直径 (m)</th>
-        <th scope="col" class="text-end">干重 (t)</th>
-        <th scope="col" class="text-end">容量（单位）</th>
-        <th scope="col">燃料类型</th>
-        <th scope="col" class="text-end">造价 (√)</th>
-        <th scope="col" class="text-end">操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-      <tr>
-        <td class="app-name">{{ row.obj.name }}</td>
-        <td class="text-end">{{ row.obj.diameter|default_if_none:"—" }}</td>
-        <td class="text-end">{{ row.obj.dry_mass }}</td>
-        <td class="text-end">{{ row.obj.capacity }}</td>
-        <td>{{ row.obj.get_fuel_type_display }}</td>
-        <td class="text-end">{{ row.obj.cost }}</td>
-        <td class="text-end text-nowrap">
-          {% include "includes/_row_actions.html" with kind="燃料罐" %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7" class="text-muted">还没有燃料罐。点右下角的 <strong>+</strong> 录入一个。</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="catalog">
+  {% include "includes/_catalog_header.html" %}
+  <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <th scope="col">名称</th>
+          <th scope="col">燃料类型</th>
+          <th scope="col" class="text-end">直径 (m)</th>
+          <th scope="col" class="text-end">干重 (t)</th>
+          <th scope="col" class="text-end">容量 (单位)</th>
+          <th scope="col" class="text-end">造价 (√)</th>
+          <th scope="col" class="text-end">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">
+            <div class="catalog-name">
+              <span class="catalog-icon">{% icon "tanks" %}</span>
+              <span>{{ row.obj.name }}</span>
+            </div>
+          </th>
+          <td class="catalog-text" data-label="燃料类型">{{ row.obj.get_fuel_type_display|default:"—" }}</td>
+          <td class="text-end" data-label="直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
+          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass }}</td>
+          <td class="text-end" data-label="容量 (单位)">{{ row.obj.capacity }}</td>
+          <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
+          <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
+        </tr>
+        {% empty %}
+          {% include "includes/_catalog_empty.html" with columns=7 symbol="tanks" message="还没有燃料罐。点右下角的「＋」录入一个。" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
-{% include "includes/_dialog.html" with dialog_id="dlg-new" title=nav.add_label action="create" form=new_form prefix="new" is_open=open_new %}
-{% for row in rows %}
-  {% include "includes/_dialog.html" with dialog_id=row.edit_id title="编辑燃料罐" object_name=row.obj.name action="update" form=row.form pk=row.obj.pk prefix=row.prefix is_open=row.open_edit %}
-  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除燃料罐" object_name=row.obj.name action="delete" pk=row.obj.pk confirm_text="确定删除这个燃料罐？被火箭的级引用时会被拦下。此操作不可恢复。" danger=True %}
-{% endfor %}
+{% include "includes/_catalog_dialogs.html" with delete_text="确定删除这个燃料罐？被火箭的级引用时会被拦下。此操作不可恢复。" %}
 {% endblock %}

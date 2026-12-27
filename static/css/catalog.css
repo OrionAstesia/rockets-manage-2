@@ -1,0 +1,140 @@
+/* 参考数据、存档内列表与只读日程按侧栏之外的实际宽度排版。 */
+.catalog { container-type: inline-size; overflow-wrap: anywhere; }
+.catalog-heading, .catalog-heading > div, .catalog-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .875rem;
+}
+.catalog-heading {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  color: var(--tblr-secondary-color);
+  font-size: .8125rem;
+}
+.catalog-heading strong { color: var(--tblr-body-color); font-weight: 500; font-variant-numeric: tabular-nums; }
+.catalog-scope, .schedule-program {
+  gap: .375rem;
+  background: var(--tblr-active-bg);
+  color: var(--tblr-link-color);
+  padding: .25rem .5rem;
+  border-radius: .375rem;
+}
+.catalog-scope .icon, .schedule-list .icon { --tblr-icon-size: 1.0625rem; flex: none; }
+.catalog .table { --tblr-table-cell-padding-y: .75rem; }
+.catalog thead th { vertical-align: middle; }
+.catalog th.catalog-group { text-align: center; border-inline: 1px solid var(--tblr-border-color); }
+.catalog thead:has(.catalog-group) th { padding-block: .5rem; }
+.catalog th[scope="row"], .catalog td.catalog-text {
+  min-width: 8rem;
+  max-width: 20rem;
+  white-space: normal;
+}
+.catalog th[scope="row"] { min-width: 11rem; font-weight: 600; }
+.catalog tr:last-child th[scope="row"] { border-bottom: 0; }
+.catalog-name { display: flex; gap: .75rem; align-items: center; }
+.catalog-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+  color: var(--tblr-link-color);
+  background: var(--tblr-active-bg);
+  border-radius: .5rem;
+}
+.catalog-icon svg { width: 1.25rem; height: 1.25rem; }
+.catalog-date { font-variant-numeric: tabular-nums; }
+.catalog td.catalog-actions { width: 1%; }
+.catalog td.catalog-empty, .schedule-empty { padding: 1.5rem 1rem; color: var(--tblr-secondary-color); }
+.catalog-empty .icon, .schedule-empty .icon { margin-right: .5rem; color: var(--tblr-link-color); }
+
+/* 表头仍保留给读屏。窄屏把操作移到名称右侧，每个值上方补充列名与单位。 */
+@container (width < 48rem) {
+  .catalog .table, .catalog tbody { display: block; }
+  .catalog thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .catalog tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .875rem 1rem;
+    align-items: start;
+    padding: 1rem;
+  }
+  .catalog tbody tr + tr { border-top: 1px solid var(--tblr-border-color); }
+  .catalog .table tbody tr > * {
+    min-width: 0;
+    max-width: none;
+    width: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .catalog th[scope="row"] { grid-column: 1 / -1; align-self: center; }
+  .catalog tr:has(.catalog-actions) > th { grid-column-end: -2; }
+  .catalog-actions { grid-area: 1 / -2 / 2 / -1; }
+  .catalog .app-actions { flex-wrap: wrap; }
+  .catalog td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: .25rem;
+    color: var(--tblr-secondary-color);
+    font: 400 .75rem/1.4 var(--tblr-font-sans-serif);
+  }
+  .catalog-empty { grid-column: 1 / -1; }
+}
+@container (width < 35rem) {
+  .catalog tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .catalog tr:has(.catalog-actions) > th { grid-column-end: -1; }
+  /* 卡片左右各一项，标签与数值都靠外缘对齐。 */
+  .catalog td[data-label]:nth-child(even) { text-align: start !important; }
+  .catalog td[data-label]:nth-child(odd) { text-align: end; }
+  .catalog .table td.catalog-actions { grid-area: auto / 1 / auto / -1; padding-top: .5rem; border-top: 1px solid var(--tblr-border-color); }
+  .catalog .app-actions { justify-content: flex-start; }
+}
+
+/* 日程的两个主页链接均定位到具体任务，运载火箭保留型号详情链接。 */
+.schedule-list, .schedule-empty {
+  margin: 0;
+  background: var(--tblr-bg-surface);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+.schedule-list { list-style: none; padding: 0; }
+.schedule-list li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) fit-content(32%);
+  align-items: center;
+  gap: .5rem 1.25rem;
+  padding: 1rem 1.25rem;
+}
+.schedule-list li + li { border-top: 1px solid var(--tblr-border-color); }
+.schedule-list li:focus-within { background: var(--tblr-active-bg); }
+.schedule-date, .schedule-program, .schedule-details, .schedule-details > span {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  min-width: 0;
+}
+.schedule-date { color: var(--tblr-secondary-color); }
+.schedule-date time { font: 500 .9375rem var(--tblr-font-monospace); color: var(--tblr-body-color); }
+.schedule-date:has(time) .icon { color: var(--tblr-link-color); }
+.schedule-name { font-size: 1rem; font-weight: 600; justify-self: start; }
+.schedule-program { font-size: .8125rem; justify-self: end; }
+.schedule-details {
+  grid-column: 2 / -1;
+  color: var(--tblr-secondary-color);
+  font-size: .8125rem;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+}
+.schedule-details > span { max-width: 100%; }
+@media (any-pointer: coarse), (max-width: 575.98px) {
+  .schedule-list a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .schedule-list li, .schedule-details { row-gap: .25rem; }
+}
+@container (width < 40rem) {
+  .schedule-list li { grid-template-columns: auto minmax(0, 1fr); gap: .625rem; padding: 1rem; }
+  .schedule-program { grid-area: 1 / 2; }
+  .schedule-name, .schedule-details { grid-column: 1 / -1; }
+}

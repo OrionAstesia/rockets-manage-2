@@ -214,6 +214,25 @@ class SchedulePageTests(TestCase):
         response = self.client.get(reverse("ops:schedule"))
         self.assertContains(response, reverse("fleet:rocket_detail", args=[self.rocket.pk]))
 
+    def test_same_day_and_name_links_target_each_saves_own_log(self):
+        first = self.make_flight("极轨测绘", FlightState.PLANNED, date(2026, 8, 5))
+        other = Save.objects.create(name="科研存档")
+        second = other.flights.create(
+            name=first.name, planned_date=first.planned_date,
+            rocket=other.rockets.create(name="火箭 B"),
+            site=other.sites.create(name="发射场 B", body=self.body),
+        )
+        response = self.client.get(reverse("ops:schedule"))
+        self.assertEqual(list(response.context["flights"]), [first, second])
+        for flight in (first, second):
+            home = reverse("ops:save_home", args=[flight.program_id])
+            self.assertContains(response, f'href="{home}#flight-{flight.pk}"', count=2)
+            self.assertContains(response, reverse("fleet:rocket_detail", args=[flight.rocket_id]))
+        self.assertContains(response, 'datetime="2026-08-05"', count=2)
+        self.assertContains(response, "无载荷", count=2)
+        self.assertContains(response, "乘员 0 人", count=2)
+        self.assertNotContains(response, "<form")
+
     def test_empty_state(self):
         response = self.client.get(reverse("ops:schedule"))
         self.assertEqual(response.status_code, 200)
@@ -329,6 +348,34 @@ class SaveListPagesTests(TestCase):
     def test_rockets_page_does_not_show_other_sections(self):
         response = self.client.get(reverse("ops:save_rockets", args=[self.save_a.pk]))
         self.assertNotContains(response, "在轨航天器")
+
+    def test_site_list_distinguishes_zero_coordinates_and_missing_values(self):
+        self.site_a.latitude = 0
+        self.site_a.longitude = None
+        self.site_a.is_operational = False
+        self.site_a.save()
+        page = self.client.get(reverse("ops:save_sites", args=[self.save_a.pk]))
+        self.assertContains(page, 'data-label="纬度 (°)">0.0</td>')
+        self.assertContains(page, 'data-label="经度 (°)">—</td>')
+        self.assertContains(page, "停用")
+        self.assertContains(page, 'aria-label="编辑发射场 A 的发射场"')
+        self.assertContains(page, "删除发射场 · A 的发射场")
+
+    def test_payload_list_preserves_type_and_reopens_invalid_edit(self):
+        payload = self.save_a.payloads.create(name="远征", payload_type="PROBE", mass=2.5)
+        url = reverse("ops:save_payloads", args=[self.save_a.pk])
+        prefix = f"e{payload.pk}"
+        page = self.client.post(url, {
+            "action": "update", "prefix": prefix, "pk": payload.pk,
+            f"{prefix}-name": "远征改", f"{prefix}-mass": "-1", f"{prefix}-payload_type": "PROBE",
+            f"{prefix}-crew_capacity": "0", f"{prefix}-cost": "0",
+        })
+        self.assertContains(page, 'data-label="类型">探测器</td>')
+        self.assertContains(page, f'id="dlg-edit-{payload.pk}" data-open="1"')
+        self.assertContains(page, 'value="远征改"')
+        self.assertContains(page, "载荷质量不能为负")
+        payload.refresh_from_db()
+        self.assertEqual(payload.mass, 2.5)
 
     def test_unknown_save_is_404(self):
         response = self.client.get(reverse("ops:save_rockets", args=[99999]))

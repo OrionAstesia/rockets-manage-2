@@ -81,7 +81,7 @@ class ScheduleView(ListView):
         return (
             FlightLog.objects.filter(state=FlightState.PLANNED)
             .select_related("rocket", "payload", "site", "program")
-            .order_by(F("planned_date").asc(nulls_last=True))
+            .order_by(F("planned_date").asc(nulls_last=True), "pk")
         )
 
 

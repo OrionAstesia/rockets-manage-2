@@ -58,7 +58,7 @@
 
 ## 仓库当前状态
 
-**[Spec 15](docs/spec/15-UI设计与视觉重构.md) 已完成 UI-1 至 UI-5（5/7）。** 前台默认深色，右上角可切换主题。样式、图标和字体全部随项目提供，无需联网或前端构建。鼠标悬停或键盘聚焦可查看操作名称，触屏和窄屏显示行内操作文字。表单校验失败后保留输入并定位错误。
+**[Spec 15](docs/spec/15-UI设计与视觉重构.md) 已完成 UI-1 至 UI-6（6/7）。** 前台默认深色，右上角可切换主题。样式、图标和字体全部随项目提供，无需联网或前端构建。鼠标悬停或键盘聚焦可查看操作名称，触屏和窄屏显示行内操作文字。表单校验失败后保留输入并定位错误。
 
 ```
 manage.py
@@ -77,6 +77,7 @@ static/icons/space/      手绘航天器分类与追踪站扩展图标
 static/css/app.css       深浅色板、字体、页面与弹窗样式
 static/css/saves.css     存档列表与存档主页的分栏、任务和航天器样式
 static/css/rocket.css    火箭性能指标、模拟表单与逐级数据布局
+static/css/catalog.css   参考数据、存档内列表和跨存档日程的响应式布局
 static/js/theme.js       首屏主题选择与本地偏好
 static/js/navigation.js  桌面侧栏折叠、窄屏抽屉和键盘焦点
 static/js/actions.js     图标提示与「更多」菜单定位
@@ -87,6 +88,7 @@ templates/
   includes/_dialog.html  通用弹窗骨架（所有增删改弹窗都用它）
   includes/_field.html   弹窗与性能模拟的表单字段、帮助和校验信息
   includes/_row_actions.html、_status.html   行内操作和状态标签
+  includes/_catalog_{header,empty,dialogs}.html   列表范围与计数、空状态、增删改弹窗
   includes/_flight_summary.html   近期发射与存档日志共用的任务摘要
   core/home.html         空主页（占位）
   core/save_list.html    存档列表 /saves/（存档的增删改弹窗）
@@ -148,6 +150,8 @@ python manage.py runserver 127.0.0.1:8000
 
 顶部面包屑可逐级返回。进入存档后，二级导航提供存档主页、火箭、载荷和发射场。火箭详情页也保留这组入口，点击「火箭」回到该型号所属存档的火箭列表。
 
+参考数据跨存档共用，天体只读。存档内的火箭、载荷和发射场只展示当前存档的数据。宽屏按列比较参数，窄屏按对象分组显示字段和单位。
+
 增删改弹窗向当前页面提交表单。独立列表使用右下角的悬浮「+」新增记录。存档主页在两列顶部分别提供新增入口，用 `entity` 区分发射日志与航天器，用 `action` 区分操作。
 
 | 页面 | 路径 | 作用 |
@@ -159,7 +163,7 @@ python manage.py runserver 127.0.0.1:8000
 | 火箭详情 | `/rockets/<pk>/` | 载荷模拟、起飞推重比、级结构编辑、复制火箭、创建发射计划 |
 | 参考数据 | `/reference/{engines,fueltanks,instruments,bodies}/` | 三类部件弹窗增删改；天体只读（无悬浮按钮） |
 | 旧参考数据入口 | `/reference/` | 302 → `/reference/engines/`（只为旧书签不 404） |
-| 发射日程 | `/schedule/` | 跨存档只读列表，点击任务名称或存档可定位到主页中的任务 |
+| 发射日程 | `/schedule/` | 跨存档只列待发任务，日期未定排最后。任务名与存档标签定位到对应日志，火箭名进入型号详情 |
 
 ---
 

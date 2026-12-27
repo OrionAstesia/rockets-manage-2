@@ -1,0 +1,5 @@
+{% include "includes/_dialog.html" with dialog_id="dlg-new" title=nav.add_label action="create" form=new_form prefix="new" is_open=open_new %}
+{% for row in rows %}
+  {% include "includes/_dialog.html" with dialog_id=row.edit_id title="编辑"|add:nav.title object_name=row.obj.name action="update" form=row.form pk=row.obj.pk prefix=row.prefix is_open=row.open_edit %}
+  {% include "includes/_dialog.html" with dialog_id=row.del_id title="删除"|add:nav.title object_name=row.obj.name action="delete" pk=row.obj.pk confirm_text=delete_text danger=True %}
+{% endfor %}

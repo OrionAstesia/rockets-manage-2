@@ -1,47 +1,44 @@
 {% extends "base.html" %}
+{% load icons static %}
 
 {% block title %}发射日程 · KSP 航天计划管理器{% endblock %}
-
-{# 日程页是跨存档视图，没有「新增到哪个存档」的语义，关掉悬浮按钮（文档 13 §3.3） #}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
 {% block fab %}{% endblock %}
 
 {% block content %}
-<p class="text-muted">只列出「计划中」的任务，按计划发射日期从近到远排列。</p>
-
-{% if flights %}
-<div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
-  <table class="table table-sm table-hover align-middle">
-    <thead>
-      <tr>
-        <th scope="col">计划发射日期</th>
-        <th scope="col">任务名称</th>
-        <th scope="col">运载火箭</th>
-        <th scope="col">有效载荷</th>
-        <th scope="col">发射场</th>
-        <th scope="col" class="text-end">乘员数</th>
-        <th scope="col">所属存档</th>
-      </tr>
-    </thead>
-    <tbody>
+<div class="catalog">
+  <header class="catalog-heading">
+    <div>
+      <span class="catalog-scope">{% icon "saves" %}全部存档</span>
+      <span>按计划日期升序，未定排最后</span>
+    </div>
+    <strong>共 {{ flights|length }} 项待发任务</strong>
+  </header>
+  {% if flights %}
+    <ol class="schedule-list" aria-labelledby="page-heading">
       {% for flight in flights %}
-      <tr>
-        <td>{{ flight.planned_date|default_if_none:"未定" }}</td>
-        <td class="app-name"><a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.name }}</a></td>
-        <td class="app-name">
-          <a href="{% url 'fleet:rocket_detail' flight.rocket.pk %}">{{ flight.rocket }}</a>
-        </td>
-        <td class="app-name">{{ flight.payload|default:"—" }}</td>
-        <td class="app-name">{{ flight.site }}</td>
-        <td class="text-end">{{ flight.crew_count }}</td>
-        <td class="app-name"><a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.program }}</a></td>
-      </tr>
+        {% url 'ops:save_home' flight.program_id as home %}
+        <li>
+          <div class="schedule-date" id="date-{{ flight.pk }}">
+            {% if flight.planned_date %}
+              {% icon "schedule" %}<time datetime="{{ flight.planned_date|date:'Y-m-d' }}">{{ flight.planned_date|date:"Y-m-d" }}</time>
+            {% else %}
+              {% icon "planned" %}日期未定
+            {% endif %}
+          </div>
+          <a class="schedule-name" aria-describedby="date-{{ flight.pk }} program-{{ flight.pk }}" href="{{ home }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+          <a class="schedule-program" id="program-{{ flight.pk }}" aria-label="在存档 {{ flight.program }} 中查看 {{ flight.name }}" href="{{ home }}#flight-{{ flight.pk }}">{% icon "saves" %}{{ flight.program }}</a>
+          <div class="schedule-details">
+            <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
+            <span>{% icon "payloads" %}<span class="visually-hidden">有效载荷</span>{{ flight.payload|default:"无载荷" }}</span>
+            <span>{% icon "sites" %}<span class="visually-hidden">发射场</span>{{ flight.site }}</span>
+            <span>乘员 {{ flight.crew_count }} 人</span>
+          </div>
+        </li>
       {% endfor %}
-    </tbody>
-  </table>
+    </ol>
+  {% else %}
+    <p class="schedule-empty">{% icon "schedule" %}目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「计划」安排发射。</p>
+  {% endif %}
 </div>
-{% else %}
-<div class="alert alert-secondary">
-  目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「计划」安排发射。
-</div>
-{% endif %}
 {% endblock %}

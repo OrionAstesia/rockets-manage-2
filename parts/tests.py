@@ -97,9 +97,29 @@ class ReferenceListPagesTests(TestCase):
     def test_bodies_page_is_read_only(self):
         response = self.client.get(reverse("parts:body_list"))
         self.assertContains(response, "Kerbin")
+        self.assertContains(response, "只读")
+        self.assertNotContains(response, "<form")
         self.assertNotContains(response, "+ 新增")
         self.assertNotContains(response, ">操作<")
         self.assertNotContains(response, "bodies/new")     # 天体没有任何 CRUD 路由
+
+    def test_engine_ratings_keep_their_conditions_and_units(self):
+        Engine.objects.filter(name="引擎 A").update(thrust_asl=185, thrust_vac=240)
+        page = self.client.get(reverse("parts:engine_list"))
+        for label, value in (
+            ("海平面推力 (kN)", 185.0), ("真空推力 (kN)", 240.0),
+            ("海平面比冲 (s)", 85.0), ("真空比冲 (s)", 345.0),
+        ):
+            self.assertContains(page, f'data-label="{label}">{value}</td>')
+        self.assertContains(page, 'aria-label="编辑引擎 引擎 A"')
+        self.assertContains(page, "删除引擎 · 引擎 A")
+        self.assertContains(page, "被火箭的级引用时会被拦下")
+
+    def test_empty_body_list_points_to_seed_data_only(self):
+        Body.objects.all().delete()
+        response = self.client.get(reverse("parts:body_list"))
+        self.assertContains(response, "loaddata fixtures/bodies.json")
+        self.assertNotContains(response, "右下角")
 
     def test_old_reference_url_redirects_to_engines(self):
         response = self.client.get(reverse("parts:reference"))
