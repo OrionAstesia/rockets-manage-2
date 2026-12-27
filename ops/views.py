@@ -121,6 +121,7 @@ class SaveHomeView(TemplateView):
             craft.period = period_text(craft)
         ctx.update(
             save=self.save, flights=planned + history, spacecraft=spacecraft,
+            next_launch=planned[0] if planned and planned[0].planned_date else None,
             ready=self.save.rockets.exists() and self.save.sites.exists(),
         )
         return ctx

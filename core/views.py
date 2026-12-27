@@ -255,11 +255,11 @@ class SaveListView(DialogCrudMixin, TemplateView):
         for row in rows:
             save = row["obj"]
             counts = [
-                ("火箭", save.rockets.count()),
+                ("火箭", save.rocket_total),
                 ("载荷", save.payloads.count()),
                 ("发射场", save.sites.count()),
                 ("航天器", save.spacecraft.count()),
-                ("发射日志", save.flights.count()),
+                ("发射日志", save.flight_total),
             ]
             row["related_counts"] = counts
             row["delete_confirm"] = (
@@ -274,7 +274,7 @@ class SaveListView(DialogCrudMixin, TemplateView):
         ctx["spacecraft_counts"] = self.spacecraft_counts()
         # 按计划日期降序；planned_date 为空的排在最后（SQLite 下 NULL 最小，DESC 自然靠后）
         ctx["recent_flights"] = (
-            FlightLog.objects.select_related("rocket", "site")
+            FlightLog.objects.select_related("rocket", "site", "program")
             .order_by("-planned_date")[:RECENT_FLIGHT_COUNT]
         )
         return ctx

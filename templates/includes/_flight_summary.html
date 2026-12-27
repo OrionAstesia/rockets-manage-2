@@ -1,0 +1,30 @@
+{% load icons %}
+<div class="mission-heading">
+  <div class="mission-title">
+    {% include "includes/_flight_status.html" %}
+    {% if recent %}
+      <a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+    {% else %}
+      <strong>{{ flight.name }}</strong>
+    {% endif %}
+  </div>
+  <div class="mission-dates">
+    {% if recent or flight.planned_date or not flight.actual_date %}
+      <span>{% if flight == next_launch %}下次发射{% else %}计划{% endif %}
+        {% if flight.planned_date %}<time datetime="{{ flight.planned_date|date:'Y-m-d' }}">{{ flight.planned_date|date:"Y-m-d" }}</time>{% elif flight.state == "PLANNED" %}未定{% else %}—{% endif %}
+      </span>
+    {% endif %}
+    {% if flight.actual_date %}<span>实际 <time datetime="{{ flight.actual_date|date:'Y-m-d' }}">{{ flight.actual_date|date:"Y-m-d" }}</time></span>{% endif %}
+  </div>
+</div>
+<div class="mission-details">
+  {% if recent %}
+    <span>{% icon "saves" %}<span class="visually-hidden">所属存档</span><a href="{% url 'ops:save_home' flight.program_id %}">{{ flight.program }}</a></span>
+  {% endif %}
+  <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
+  {% if not recent %}
+    <span>{% icon "payloads" %}<span class="visually-hidden">载荷</span>{{ flight.payload|default:"无载荷" }}</span>
+  {% endif %}
+  <span>{% icon "sites" %}<span class="visually-hidden">发射场</span>{{ flight.site }}</span>
+  {% if not recent and flight.result_code != None %}<span>结果 {{ flight.result }}</span>{% endif %}
+</div>

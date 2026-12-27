@@ -568,6 +568,42 @@ class SaveHomeTests(TestCase):
         self.assertContains(schedule, f'href="{self.url}#flight-{self.flight.pk}">登月</a>')
         self.assertContains(page, f'id="flight-{self.flight.pk}"')
 
+    def test_next_launch_uses_first_dated_plan_and_skips_cancelled_flights(self):
+        fields = {"rocket": self.rocket, "site": self.site}
+        later = self.save.flights.create(name="后续", planned_date=date(2026, 4, 2), **fields)
+        first = self.save.flights.create(name="首次", planned_date=date(2026, 4, 1), **fields)
+        cancelled = self.save.flights.create(
+            name="取消", state=FlightState.CANCELLED, planned_date=date(2026, 3, 1), **fields,
+        )
+        page = self.client.get(self.url)
+        self.assertEqual(page.context["next_launch"], first)
+        self.assertContains(page, "下次发射", count=1)
+        self.assertContains(page, "待发计划", count=1)
+        self.assertContains(page, "历史记录", count=1)
+        html = page.content.decode()
+        positions = [html.index(f'id="flight-{f.pk}"') for f in (first, later, self.flight, cancelled)]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_no_next_launch_for_undated_plans(self):
+        page = self.client.get(self.url)
+        self.assertNotContains(page, "下次发射")
+        self.assertNotContains(page, "历史记录")
+        self.assertContains(page, "未定")
+
+    def test_source_links_only_target_local_flights(self):
+        self.submit("launch", actual_date="2026-04-01", result_code=0)
+        self.save.spacecraft.create(name="本地", body=self.body, source_flight=self.flight)
+        other = Save.objects.create(name="其他存档")
+        foreign = other.flights.create(
+            name="其他任务", rocket=other.rockets.create(name="火箭"),
+            site=other.sites.create(name="其他场", body=self.body),
+        )
+        self.save.spacecraft.create(name="旧记录", body=self.body, source_flight=foreign)
+        page = self.client.get(self.url)
+        self.assertContains(page, f'href="{self.url}#flight-{self.flight.pk}">登月</a>')
+        self.assertNotContains(page, f'#flight-{foreign.pk}')
+        self.assertNotContains(page, foreign.name)
+
     def test_home_opens_only_the_selected_record_dialog(self):
         craft = self.save.spacecraft.create(name="卫星", body=self.body)
         home = self.client.get(self.url)

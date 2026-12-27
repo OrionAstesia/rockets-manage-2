@@ -251,9 +251,8 @@ html:has(#nav-drawer[open]) { overflow: hidden; }
 
 .icon, .btn.app-fab .icon { stroke-width: 2; }
 .btn.app-fab .icon { width: 1.75rem; height: 1.75rem; margin: 0; }
-.craft-icon, .type-icon { color: var(--tblr-link-color); margin-right: .25rem; }
+.type-icon { color: var(--tblr-link-color); margin-right: .25rem; }
 .type-icon svg { width: 1.125rem; height: 1.125rem; vertical-align: -.25em; }
-.craft-icon svg { vertical-align: middle; }
 h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: -.25em; }
 .list-group { --tblr-list-group-bg: var(--tblr-bg-surface); }
 .app-main article[id^="flight-"]:target {

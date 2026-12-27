@@ -11,6 +11,7 @@ from datetime import date
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from core.constants import FUEL_UNIT_MASS, G0, KERBIN_DAY
 from core.models import Body
@@ -156,6 +157,18 @@ class SaveListPageTests(TestCase):
         self.assertContains(response, "任务 7 号")
         self.assertNotContains(response, "任务 2 号")
 
+    def test_recent_links_distinguish_same_name_tasks_across_saves(self):
+        other = Save.objects.create(name="科研存档")
+        task = other.flights.create(
+            name="任务 7 号", planned_date=date(2026, 10, 8),
+            rocket=other.rockets.create(name="火箭 B"),
+            site=other.sites.create(name="发射场 B", body=self.body),
+        )
+        response = self.client.get(reverse("core:save_list"))
+        for flight in (task, self.save.flights.get(name=task.name)):
+            home = reverse("ops:save_home", args=[flight.program_id])
+            self.assertContains(response, f'href="{home}#flight-{flight.pk}">{task.name}</a>', count=1)
+
     def test_flight_without_planned_date_sinks_to_the_bottom(self):
         FlightLog.objects.create(
             name="日期未定任务", planned_date=None,
@@ -175,9 +188,10 @@ class SaveListPageTests(TestCase):
                 {"craft_type": "PROBE", "label": "探测器", "total": 1},
             ]
         )
-        self.assertContains(response, "空间站 2")
-        self.assertContains(response, "探测器 1")
-        self.assertNotContains(response, "探测车 1")
+        text = strip_tags(response.content.decode())
+        self.assertIn("空间站 2", text)
+        self.assertIn("探测器 1", text)
+        self.assertNotIn("探测车 1", text)
 
     def test_saves_are_listed(self):
         response = self.client.get(reverse("core:save_list"))
