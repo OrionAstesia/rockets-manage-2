@@ -53,7 +53,7 @@
         {% elif not has_site %}
           <a class="btn btn-sm btn-outline-primary" href="{% url 'ops:save_sites' rocket.program_id %}">先添加发射场</a>
         {% else %}
-          <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-plan">{% icon "plan" %}创建发射计划</button>
+          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-plan">{% icon "plan" %}创建发射计划</button>
           <span role="status" id="performance-stale" class="small text-secondary" hidden>参数已更改，请重新计算后再创建计划。</span>
         {% endif %}
       </div>

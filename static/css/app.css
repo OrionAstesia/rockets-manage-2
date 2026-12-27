@@ -25,6 +25,11 @@
   --tblr-success-text: #4ade80;
   --tblr-warning-text: #fbbf24;
   --tblr-danger-text: #f87171;
+  --app-btn-accent: var(--tblr-link-color);
+  --app-btn-fill: #54c6d4;
+  --app-btn-ink: #08242d;
+  --app-btn-hover: var(--tblr-link-color);
+  --app-btn-pressed: #38afbf;
 }
 :root[data-bs-theme="light"] {
   color-scheme: light;
@@ -39,12 +44,17 @@
   --tblr-success-text: #166534;
   --tblr-warning-text: #92400e;
   --tblr-danger-text: #b91c1c;
+  --app-btn-accent: var(--tblr-primary-darken);
+  --app-btn-fill: var(--tblr-primary);
+  --app-btn-ink: var(--tblr-primary-fg);
+  --app-btn-hover: var(--tblr-primary-darken);
+  --app-btn-pressed: #0d4e5b;
 }
 :root[data-bs-theme] {
   --tblr-font-sans-serif: Inter, "Microsoft YaHei UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --tblr-font-monospace: "JetBrains Mono", Consolas, monospace;
-  --tblr-primary: #1d4ed8;
-  --tblr-primary-darken: #1e40af;
+  --tblr-primary: #0e7183;
+  --tblr-primary-darken: #0b6070;
   --tblr-primary-fg: #fff;
   --tblr-danger: #b91c1c;
   --tblr-danger-darken: #991b1b;
@@ -258,11 +268,44 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 .table td:not([colspan]) { white-space: nowrap; }
 .table td.text-end:not(.text-nowrap), .performance-metrics .fs-4 { font-family: var(--tblr-font-monospace); }
 .performance-metrics .fs-4 { font-size: 1.5rem !important; overflow-wrap: anywhere; }
-.btn-outline-primary { --tblr-btn-variant-text: var(--tblr-link-color); }
-.btn-outline-secondary { --tblr-btn-variant-text: var(--tblr-secondary-color); --tblr-btn-variant: #475569; }
-.btn-outline-success { --tblr-btn-variant-text: var(--tblr-success-text); --tblr-btn-variant: #166534; }
-.btn-outline-danger { --tblr-btn-variant-text: var(--tblr-danger-text); }
-.btn[class*="btn-outline-"] { --tblr-btn-border-color: color-mix(in srgb, currentColor 65%, transparent); --tblr-btn-variant-fg: #fff; }
+/* 实心按钮用于执行和确认，新增入口与辅助操作保留较轻的视觉层级。 */
+.btn-primary, .btn-danger {
+  --tblr-btn-gradient: none;
+  --tblr-btn-box-shadow: none;
+}
+.btn-primary {
+  --tblr-btn-variant: var(--app-btn-fill);
+  --tblr-btn-variant-fg: var(--app-btn-ink);
+  --tblr-btn-variant-darken: var(--app-btn-hover);
+  --tblr-btn-active-bg: var(--app-btn-pressed);
+  --tblr-btn-font-weight: 600;
+}
+.btn-create, .btn-outline-primary { --app-btn-tone: var(--app-btn-accent); }
+.btn-outline-secondary { --app-btn-tone: var(--tblr-secondary-color); }
+.btn-outline-success { --app-btn-tone: var(--tblr-success-text); }
+.btn-outline-danger { --app-btn-tone: var(--tblr-danger-text); }
+.btn-create, .btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-danger {
+  --tblr-btn-color: var(--app-btn-tone);
+  --tblr-btn-bg: transparent;
+  --tblr-btn-border-color: color-mix(in srgb, var(--app-btn-tone) 65%, transparent);
+  --tblr-btn-hover-color: var(--app-btn-tone);
+  --tblr-btn-hover-bg: color-mix(in srgb, var(--app-btn-tone) 12%, var(--tblr-bg-surface));
+  --tblr-btn-hover-border-color: var(--app-btn-tone);
+  --tblr-btn-active-color: var(--app-btn-tone);
+  --tblr-btn-active-bg: color-mix(in srgb, var(--app-btn-tone) 15%, var(--tblr-bg-surface));
+  --tblr-btn-active-border-color: var(--app-btn-tone);
+  --tblr-btn-disabled-color: var(--tblr-secondary-color);
+  --tblr-btn-disabled-bg: transparent;
+  --tblr-btn-disabled-border-color: var(--tblr-secondary-color);
+  --tblr-btn-box-shadow: none;
+}
+.btn-create {
+  /* 加号浮在表格上方，混入不透明的卡片底色，避免下方内容透出。 */
+  --tblr-btn-bg: color-mix(in srgb, var(--app-btn-tone) 12%, var(--tblr-bg-surface));
+  --tblr-btn-hover-bg: color-mix(in srgb, var(--app-btn-tone) 19%, var(--tblr-bg-surface));
+  --tblr-btn-active-bg: color-mix(in srgb, var(--app-btn-tone) 24%, var(--tblr-bg-surface));
+  --tblr-btn-font-weight: 600;
+}
 .alert { --tblr-alert-color: var(--tblr-body-color); }
 
 /* 状态底色随主题变化，短标签保留原来的业务含义。 */

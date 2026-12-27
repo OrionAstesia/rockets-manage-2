@@ -40,7 +40,7 @@
 {# ── 悬浮新增按钮：默认输出；不需要它的页面在子模板里覆写为空（文档 13 §3） ── #}
 {# 放在 flex 容器之外：position: fixed 虽不受父容器影响，但放进去会多一个 flex item #}
 {% block fab %}
-<button type="button" class="btn btn-primary rounded-circle app-fab"
+<button type="button" class="btn btn-create rounded-circle app-fab"
         data-open-dialog="dlg-new" aria-label="{{ nav.add_label }}" data-tip="{{ nav.add_label }}">
   {% icon "add" as add_icon %}{{ add_icon|default:"+" }}
 </button>
