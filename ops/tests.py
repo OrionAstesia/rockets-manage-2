@@ -228,10 +228,34 @@ class SchedulePageTests(TestCase):
             home = reverse("ops:save_home", args=[flight.program_id])
             self.assertContains(response, f'href="{home}#flight-{flight.pk}"', count=2)
             self.assertContains(response, reverse("fleet:rocket_detail", args=[flight.rocket_id]))
-        self.assertContains(response, 'datetime="2026-08-05"', count=2)
+        self.assertContains(response, 'datetime="2026-08-05"', count=1)
+        for flight in (first, second):
+            self.assertContains(response, f'aria-describedby="date-{first.pk} program-{flight.pk}"')
         self.assertContains(response, "无载荷", count=2)
         self.assertContains(response, "乘员 0 人", count=2)
         self.assertNotContains(response, "<form")
+
+    def test_timeline_groups_by_year_month_then_day_and_keeps_undated_last(self):
+        for name, day in (
+            ("未定甲", None), ("次年", date(2027, 1, 1)), ("月底", date(2026, 1, 31)),
+            ("月初", date(2026, 1, 2)), ("未定乙", None), ("二月", date(2026, 2, 1)),
+        ):
+            self.make_flight(name, FlightState.PLANNED, day)
+        page = self.client.get(reverse("ops:schedule"))
+        html = page.content.decode()
+        self.assertContains(page, "日期未定", count=1)
+        self.assertContains(page, 'class="schedule-date"', count=4)
+        self.assertContains(page, '<section class="schedule-month">', count=3)
+        labels = ("2026 年 01 月", "月初", "月底", "2026 年 02 月", "二月",
+                  "2027 年 01 月", "次年", "日期未定", "未定甲", "未定乙")
+        positions = [html.index(label) for label in labels]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_undated_only_has_no_invented_date(self):
+        self.make_flight("待定", FlightState.PLANNED, None)
+        page = self.client.get(reverse("ops:schedule"))
+        self.assertContains(page, "日期未定", count=1)
+        self.assertNotContains(page, "<time")
 
     def test_empty_state(self):
         response = self.client.get(reverse("ops:schedule"))
@@ -357,9 +381,25 @@ class SaveListPagesTests(TestCase):
         page = self.client.get(reverse("ops:save_sites", args=[self.save_a.pk]))
         self.assertContains(page, 'data-label="纬度 (°)">0.0</td>')
         self.assertContains(page, 'data-label="经度 (°)">—</td>')
+        self.assertContains(page, 'data-label="最大起飞质量 (t)">—</td>')
         self.assertContains(page, "停用")
         self.assertContains(page, 'aria-label="编辑发射场 A 的发射场"')
         self.assertContains(page, "删除发射场 · A 的发射场")
+
+    def test_catalog_uses_recorded_vehicle_and_site_parameters(self):
+        self.save_a.rockets.update(is_reusable=True)
+        self.save_a.payloads.create(name="对接舱", diameter=1.25, has_docking_port=True, mass=2.5)
+        self.save_a.sites.update(max_mass=0)
+        for route, label, value in (
+            ("save_rockets", "可回收复用", "是"),
+            ("save_payloads", "最小整流罩直径 (m)", "1.25"),
+            ("save_payloads", "对接端口", "有"),
+            ("save_payloads", "质量 (t)", "2.500"),
+            ("save_sites", "最大起飞质量 (t)", "0.000"),
+        ):
+            with self.subTest(label=label):
+                page = self.client.get(reverse(f"ops:{route}", args=[self.save_a.pk]))
+                self.assertContains(page, f'data-label="{label}">{value}</td>')
 
     def test_payload_list_preserves_type_and_reopens_invalid_edit(self):
         payload = self.save_a.payloads.create(name="远征", payload_type="PROBE", mass=2.5)

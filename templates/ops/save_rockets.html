@@ -1,5 +1,5 @@
 {% extends "ops/save_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}{{ save.name }} · 火箭{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,15 +9,26 @@
   {% include "includes/_catalog_header.html" with unit="枚" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup></colgroup>
+      <colgroup></colgroup>
       <thead>
         <tr>
-          <th scope="col">型号</th>
-          <th scope="col">系列</th>
+          <th scope="col" rowspan="2">火箭型号</th>
+          <th scope="col" rowspan="2">系列</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">构型</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">运载与复用</th>
+          <th scope="col" rowspan="2">首飞日期</th>
+          <th scope="col" rowspan="2" class="text-end">操作</th>
+        </tr>
+        <tr>
           <th scope="col" class="text-end">最大直径 (m)</th>
-          <th scope="col" class="text-end">乘员容量</th>
           <th scope="col" class="text-end">级数</th>
-          <th scope="col">首飞日期</th>
-          <th scope="col" class="text-end">操作</th>
+          <th scope="col" class="text-end">乘员容量</th>
+          <th scope="col">可回收复用</th>
         </tr>
       </thead>
       <tbody>
@@ -31,13 +42,14 @@
           </th>
           <td class="catalog-text" data-label="系列">{{ row.obj.series|default:"—" }}</td>
           <td class="text-end" data-label="最大直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
-          <td class="text-end" data-label="乘员容量">{{ row.obj.crew_capacity }}</td>
           <td class="text-end" data-label="级数">{{ row.obj.stage_total }}</td>
+          <td class="text-end" data-label="乘员容量">{{ row.obj.crew_capacity }}</td>
+          <td data-label="可回收复用">{{ row.obj.is_reusable|yesno:"是,否" }}</td>
           <td class="catalog-date" data-label="首飞日期">{{ row.obj.first_flight_date|date:"Y-m-d"|default:"—" }}</td>
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
         {% empty %}
-          {% include "includes/_catalog_empty.html" with columns=7 symbol="rockets" message="这个存档还没有火箭。点右下角的「＋」添加一枚。" %}
+          {% include "includes/_catalog_empty.html" with columns=8 symbol="rockets" message="这个存档还没有火箭。点右下角的「＋」添加一枚。" %}
         {% endfor %}
       </tbody>
     </table>

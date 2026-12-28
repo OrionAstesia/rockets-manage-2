@@ -115,6 +115,29 @@ class ReferenceListPagesTests(TestCase):
         self.assertContains(page, "删除引擎 · 引擎 A")
         self.assertContains(page, "被火箭的级引用时会被拦下")
 
+    def test_body_diagram_marks_only_known_atmosphere_and_keeps_missing_data(self):
+        Body.objects.create(name="未知天体", mu=None, radius=0)
+        page = self.client.get(reverse("parts:body_list"))
+        self.assertContains(page, 'class="body-symbol"', count=2)
+        self.assertContains(page, 'stroke-dasharray="3 2"', count=1)
+        self.assertContains(page, 'data-label="标准重力参数 μ (m³/s²)">—</td>')
+        self.assertContains(page, 'data-label="半径 (m)">0.0</td>')
+
+    def test_tank_catalog_reports_fuel_separately_from_dry_mass(self):
+        FuelTank.objects.update(dry_mass=0.5)
+        FuelTank.objects.create(name="试验罐", capacity=0.1)
+        FuelTank.objects.create(name="空罐", capacity=0)
+        page = self.client.get(reverse("parts:fueltank_list"))
+        self.assertContains(page, 'data-label="干重 (t)">0.500</td>')
+        for mass in ("4.000", "0.0005", "0.000"):
+            self.assertContains(page, f'data-label="燃料质量 (t)">{mass}</td>', count=1)
+
+    def test_science_catalog_keeps_sub_kilogram_precision(self):
+        ScienceInstrument.objects.create(name="微型测量仪", dry_mass=0.00025)
+        page = self.client.get(reverse("parts:instrument_list"))
+        self.assertContains(page, 'data-label="干重 (t)">0.005</td>')
+        self.assertContains(page, 'data-label="干重 (t)">0.00025</td>')
+
     def test_empty_body_list_points_to_seed_data_only(self):
         Body.objects.all().delete()
         response = self.client.get(reverse("parts:body_list"))

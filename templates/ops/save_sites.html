@@ -1,5 +1,5 @@
 {% extends "ops/save_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}{{ save.name }} · 发射场{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,14 +9,24 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup></colgroup>
+      <colgroup></colgroup>
+      <colgroup></colgroup>
       <thead>
         <tr>
-          <th scope="col">名称</th>
-          <th scope="col">所在天体</th>
+          <th scope="col" rowspan="2">发射场</th>
+          <th scope="col" rowspan="2">所在天体</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">地理坐标</th>
+          <th scope="col" rowspan="2" class="text-end">最大起飞质量 (t)</th>
+          <th scope="col" rowspan="2">状态</th>
+          <th scope="col" rowspan="2" class="text-end">操作</th>
+        </tr>
+        <tr>
           <th scope="col" class="text-end">纬度 (°)</th>
           <th scope="col" class="text-end">经度 (°)</th>
-          <th scope="col">状态</th>
-          <th scope="col" class="text-end">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -31,6 +41,7 @@
           <td class="catalog-text" data-label="所在天体">{{ row.obj.body|default:"—" }}</td>
           <td class="text-end" data-label="纬度 (°)">{{ row.obj.latitude|default_if_none:"—" }}</td>
           <td class="text-end" data-label="经度 (°)">{{ row.obj.longitude|default_if_none:"—" }}</td>
+          <td class="text-end" data-label="最大起飞质量 (t)">{{ row.obj.max_mass|tonnes }}</td>
           <td data-label="状态">
             {% if row.obj.is_operational %}
               {% include "includes/_status.html" with label="可用" tone="success" symbol="success" %}
@@ -41,7 +52,7 @@
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
         {% empty %}
-          {% include "includes/_catalog_empty.html" with columns=6 symbol="sites" message="这个存档还没有发射场。点右下角的「＋」添加一个。" %}
+          {% include "includes/_catalog_empty.html" with columns=7 symbol="sites" message="这个存档还没有发射场。点右下角的「＋」添加一个。" %}
         {% endfor %}
       </tbody>
     </table>

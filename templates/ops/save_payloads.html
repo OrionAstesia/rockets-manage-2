@@ -1,5 +1,5 @@
 {% extends "ops/save_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}{{ save.name }} · 载荷{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,13 +9,26 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup></colgroup>
+      <colgroup></colgroup>
       <thead>
         <tr>
-          <th scope="col">名称</th>
-          <th scope="col">类型</th>
+          <th scope="col" rowspan="2">载荷名称</th>
+          <th scope="col" rowspan="2">类型</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">装载要求</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">载荷配置</th>
+          <th scope="col" rowspan="2" class="text-end">造价 (√)</th>
+          <th scope="col" rowspan="2" class="text-end">操作</th>
+        </tr>
+        <tr>
           <th scope="col" class="text-end">质量 (t)</th>
+          <th scope="col" class="text-end">最小整流罩直径 (m)</th>
           <th scope="col" class="text-end">乘员容量</th>
-          <th scope="col" class="text-end">操作</th>
+          <th scope="col">对接端口</th>
         </tr>
       </thead>
       <tbody>
@@ -28,12 +41,15 @@
             </div>
           </th>
           <td class="catalog-text" data-label="类型">{{ row.obj.get_payload_type_display|default:"—" }}</td>
-          <td class="text-end" data-label="质量 (t)">{{ row.obj.mass }}</td>
+          <td class="text-end" data-label="质量 (t)">{{ row.obj.mass|tonnes }}</td>
+          <td class="text-end" data-label="最小整流罩直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
           <td class="text-end" data-label="乘员容量">{{ row.obj.crew_capacity }}</td>
+          <td data-label="对接端口">{{ row.obj.has_docking_port|yesno:"有,无" }}</td>
+          <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
         {% empty %}
-          {% include "includes/_catalog_empty.html" with columns=5 symbol="payloads" message="这个存档还没有载荷。点右下角的「＋」添加一个。" %}
+          {% include "includes/_catalog_empty.html" with columns=8 symbol="payloads" message="这个存档还没有载荷。点右下角的「＋」添加一个。" %}
         {% endfor %}
       </tbody>
     </table>

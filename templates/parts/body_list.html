@@ -10,12 +10,18 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup></colgroup>
       <thead>
         <tr>
-          <th scope="col">名称</th>
+          <th scope="col" rowspan="2">天体名称</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">物理参数</th>
+          <th scope="col" rowspan="2">有大气</th>
+        </tr>
+        <tr>
           <th scope="col" class="text-end">标准重力参数 μ (m³/s²)</th>
           <th scope="col" class="text-end">半径 (m)</th>
-          <th scope="col">有大气</th>
         </tr>
       </thead>
       <tbody>
@@ -23,7 +29,17 @@
         <tr>
           <th scope="row">
             <div class="catalog-name">
-              <span class="catalog-icon">{% icon "bodies" %}</span>
+              <svg class="body-symbol" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                {% if body.has_atmosphere %}
+                  <circle cx="24" cy="24" r="22" stroke-dasharray="3 2"/>
+                {% endif %}
+                <circle cx="24" cy="24" r="17" fill="var(--tblr-active-bg)"/>
+                <g transform="rotate(-24 24 24)" stroke-width="1.2">
+                  <ellipse cx="24" cy="24" rx="8" ry="17"/>
+                  <ellipse cx="24" cy="24" rx="17" ry="5"/>
+                  <path d="M24 3v42M10 14q14 6 28 0M10 34q14 6 28 0"/>
+                </g>
+              </svg>
               <span>{{ body.name }}</span>
             </div>
           </th>

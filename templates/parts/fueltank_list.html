@@ -1,5 +1,5 @@
 {% extends "parts/reference_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}燃料罐 · 参考数据{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,15 +9,24 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup span="3"></colgroup>
       <thead>
         <tr>
-          <th scope="col">名称</th>
+          <th scope="col" rowspan="2">燃料罐型号</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">推进剂</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">质量 (t)</th>
+          <th scope="col" rowspan="2" class="text-end">直径 (m)</th>
+          <th scope="col" rowspan="2" class="text-end">造价 (√)</th>
+          <th scope="col" rowspan="2" class="text-end">操作</th>
+        </tr>
+        <tr>
           <th scope="col">燃料类型</th>
-          <th scope="col" class="text-end">直径 (m)</th>
-          <th scope="col" class="text-end">干重 (t)</th>
           <th scope="col" class="text-end">容量 (单位)</th>
-          <th scope="col" class="text-end">造价 (√)</th>
-          <th scope="col" class="text-end">操作</th>
+          <th scope="col" class="text-end">干重</th>
+          <th scope="col" class="text-end">燃料质量</th>
         </tr>
       </thead>
       <tbody>
@@ -30,14 +39,15 @@
             </div>
           </th>
           <td class="catalog-text" data-label="燃料类型">{{ row.obj.get_fuel_type_display|default:"—" }}</td>
-          <td class="text-end" data-label="直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
-          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass }}</td>
           <td class="text-end" data-label="容量 (单位)">{{ row.obj.capacity }}</td>
+          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass|tonnes }}</td>
+          <td class="text-end" data-label="燃料质量 (t)">{{ row.obj.capacity|fuel_mass|tonnes }}</td>
+          <td class="text-end" data-label="直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
           <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
         {% empty %}
-          {% include "includes/_catalog_empty.html" with columns=7 symbol="tanks" message="还没有燃料罐。点右下角的「＋」录入一个。" %}
+          {% include "includes/_catalog_empty.html" with columns=8 symbol="tanks" message="还没有燃料罐。点右下角的「＋」录入一个。" %}
         {% endfor %}
       </tbody>
     </table>

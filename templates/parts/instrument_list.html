@@ -1,5 +1,5 @@
 {% extends "parts/reference_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}科学设备 · 参考数据{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,16 +9,25 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
+      <colgroup></colgroup>
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
+      <colgroup span="3"></colgroup>
+      <colgroup></colgroup>
       <thead>
         <tr>
-          <th scope="col">名称</th>
-          <th scope="col">实验类型</th>
+          <th scope="col" rowspan="2">设备名称</th>
+          <th scope="col" rowspan="2">实验类型</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">设备参数</th>
+          <th scope="colgroup" colspan="3" class="catalog-group">实验条件与数据</th>
+          <th scope="col" rowspan="2" class="text-end">操作</th>
+        </tr>
+        <tr>
           <th scope="col" class="text-end">干重 (t)</th>
+          <th scope="col" class="text-end">造价 (√)</th>
           <th scope="col" class="text-end">数据量 (Mits)</th>
           <th scope="col">可重复使用</th>
           <th scope="col">需要乘员</th>
-          <th scope="col" class="text-end">造价 (√)</th>
-          <th scope="col" class="text-end">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -31,11 +40,11 @@
             </div>
           </th>
           <td class="catalog-text" data-label="实验类型">{{ row.obj.experiment_type|default:"—" }}</td>
-          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass }}</td>
+          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass|tonnes }}</td>
+          <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
           <td class="text-end" data-label="数据量 (Mits)">{{ row.obj.data_value }}</td>
           <td data-label="可重复使用">{{ row.obj.is_repeatable|yesno:"是,否" }}</td>
           <td data-label="需要乘员">{{ row.obj.requires_crew|yesno:"是,否" }}</td>
-          <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
         {% empty %}

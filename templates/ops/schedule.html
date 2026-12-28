@@ -15,28 +15,40 @@
     <strong>共 {{ flights|length }} 项待发任务</strong>
   </header>
   {% if flights %}
-    <ol class="schedule-list" aria-labelledby="page-heading">
-      {% for flight in flights %}
-        {% url 'ops:save_home' flight.program_id as home %}
-        <li>
-          <div class="schedule-date" id="date-{{ flight.pk }}">
-            {% if flight.planned_date %}
-              {% icon "schedule" %}<time datetime="{{ flight.planned_date|date:'Y-m-d' }}">{{ flight.planned_date|date:"Y-m-d" }}</time>
-            {% else %}
-              {% icon "planned" %}日期未定
+    {% regroup flights by planned_date|date:"Y 年 m 月" as months %}
+    {% for month in months %}
+      <section class="schedule-month{% if not month.grouper %} schedule-undated{% endif %}">
+        <h2{% if not month.grouper %} id="date-{{ month.list.0.pk }}"{% endif %}>
+          {% if month.grouper %}{% icon "schedule" %}{{ month.grouper }}{% else %}{% icon "planned" %}日期未定{% endif %}
+          <span>{{ month.list|length }} 项</span>
+        </h2>
+        {% regroup month.list by planned_date as days %}
+        {% for day in days %}
+          <div class="schedule-day">
+            {% if day.grouper %}
+              <time class="schedule-date" id="date-{{ day.list.0.pk }}" datetime="{{ day.grouper|date:'Y-m-d' }}">
+                <span class="visually-hidden">{{ month.grouper }}</span><b>{{ day.grouper|date:"d" }}</b> 日
+              </time>
             {% endif %}
+            <ol class="schedule-list" aria-labelledby="date-{{ day.list.0.pk }}">
+              {% for flight in day.list %}
+                {% url 'ops:save_home' flight.program_id as home %}
+                <li>
+                  <a class="schedule-name" aria-describedby="date-{{ day.list.0.pk }} program-{{ flight.pk }}" href="{{ home }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+                  <a class="schedule-program" id="program-{{ flight.pk }}" aria-label="在存档 {{ flight.program }} 中查看 {{ flight.name }}" href="{{ home }}#flight-{{ flight.pk }}">{% icon "saves" %}{{ flight.program }}</a>
+                  <div class="schedule-details">
+                    <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
+                    <span>{% icon "payloads" %}<span class="visually-hidden">有效载荷</span>{{ flight.payload|default:"无载荷" }}</span>
+                    <span>{% icon "sites" %}<span class="visually-hidden">发射场</span>{{ flight.site }}</span>
+                    <span>乘员 {{ flight.crew_count }} 人</span>
+                  </div>
+                </li>
+              {% endfor %}
+            </ol>
           </div>
-          <a class="schedule-name" aria-describedby="date-{{ flight.pk }} program-{{ flight.pk }}" href="{{ home }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
-          <a class="schedule-program" id="program-{{ flight.pk }}" aria-label="在存档 {{ flight.program }} 中查看 {{ flight.name }}" href="{{ home }}#flight-{{ flight.pk }}">{% icon "saves" %}{{ flight.program }}</a>
-          <div class="schedule-details">
-            <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
-            <span>{% icon "payloads" %}<span class="visually-hidden">有效载荷</span>{{ flight.payload|default:"无载荷" }}</span>
-            <span>{% icon "sites" %}<span class="visually-hidden">发射场</span>{{ flight.site }}</span>
-            <span>乘员 {{ flight.crew_count }} 人</span>
-          </div>
-        </li>
-      {% endfor %}
-    </ol>
+        {% endfor %}
+      </section>
+    {% endfor %}
   {% else %}
     <p class="schedule-empty">{% icon "schedule" %}目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「计划」安排发射。</p>
   {% endif %}

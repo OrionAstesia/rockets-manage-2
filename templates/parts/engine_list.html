@@ -1,5 +1,5 @@
 {% extends "parts/reference_base.html" %}
-{% load icons static %}
+{% load icons static catalog %}
 
 {% block title %}引擎 · 参考数据{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
@@ -9,17 +9,17 @@
   {% include "includes/_catalog_header.html" %}
   <div class="table-responsive" tabindex="0" role="region" aria-labelledby="page-heading">
     <table class="table table-sm table-hover align-middle">
-      <colgroup span="3"></colgroup>
+      <colgroup></colgroup>
+      <colgroup span="2"></colgroup>
       <colgroup span="2"></colgroup>
       <colgroup span="2"></colgroup>
       <colgroup span="2"></colgroup>
       <thead>
         <tr>
-          <th scope="col" rowspan="2">名称</th>
-          <th scope="col" rowspan="2" class="text-end">直径 (m)</th>
-          <th scope="col" rowspan="2" class="text-end">干重 (t)</th>
+          <th scope="col" rowspan="2">引擎型号</th>
           <th scope="colgroup" colspan="2" class="catalog-group">推力 (kN)</th>
           <th scope="colgroup" colspan="2" class="catalog-group">比冲 (s)</th>
+          <th scope="colgroup" colspan="2" class="catalog-group">结构参数</th>
           <th scope="col" rowspan="2" class="text-end">造价 (√)</th>
           <th scope="col" rowspan="2" class="text-end">操作</th>
         </tr>
@@ -28,6 +28,8 @@
           <th scope="col" class="text-end">真空</th>
           <th scope="col" class="text-end">海平面</th>
           <th scope="col" class="text-end">真空</th>
+          <th scope="col" class="text-end">直径 (m)</th>
+          <th scope="col" class="text-end">干重 (t)</th>
         </tr>
       </thead>
       <tbody>
@@ -39,12 +41,12 @@
               <span>{{ row.obj.name }}</span>
             </div>
           </th>
-          <td class="text-end" data-label="直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
-          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass }}</td>
           <td class="text-end" data-label="海平面推力 (kN)">{{ row.obj.thrust_asl }}</td>
           <td class="text-end" data-label="真空推力 (kN)">{{ row.obj.thrust_vac }}</td>
           <td class="text-end" data-label="海平面比冲 (s)">{{ row.obj.isp_asl }}</td>
           <td class="text-end" data-label="真空比冲 (s)">{{ row.obj.isp_vac }}</td>
+          <td class="text-end" data-label="直径 (m)">{{ row.obj.diameter|default_if_none:"—" }}</td>
+          <td class="text-end" data-label="干重 (t)">{{ row.obj.dry_mass|tonnes }}</td>
           <td class="text-end" data-label="造价 (√)">{{ row.obj.cost }}</td>
           <td class="catalog-actions">{% include "includes/_row_actions.html" with kind=nav.title %}</td>
         </tr>
