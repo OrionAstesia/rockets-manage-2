@@ -43,7 +43,7 @@
 {# 放在 flex 容器之外：position: fixed 虽不受父容器影响，但放进去会多一个 flex item #}
 {% block fab %}
 <button type="button" class="btn btn-create rounded-circle app-fab"
-        data-open-dialog="dlg-new" aria-label="{{ nav.add_label }}" data-tip="{{ nav.add_label }}">
+        data-open-dialog="dlg-new" commandfor="dlg-new" command="show-modal" aria-label="{{ nav.add_label }}" data-tip="{{ nav.add_label }}">
   {% icon "add" as add_icon %}{{ add_icon|default:"+" }}
 </button>
 {% endblock %}

@@ -1,5 +1,10 @@
 {% load icons %}
 {# 原生表单弹窗。保留 POST 协议，object_name 用于显示操作对象。 #}
+{% if is_open %}
+  <noscript>
+    <button type="button" class="btn btn-outline-secondary" commandfor="{{ dialog_id }}" command="show-modal">{{ title }}未通过校验，查看并修正</button>
+  </noscript>
+{% endif %}
 <dialog class="app-dialog" id="{{ dialog_id }}"{% if is_open %} data-open="1"{% endif %}
         aria-labelledby="{{ dialog_id }}-title"{% if not form %} aria-describedby="{{ dialog_id }}-confirm"{% endif %}>
   <form method="post" class="app-dialog-panel" novalidate>
@@ -14,7 +19,7 @@
       <h2 class="app-dialog-title" id="{{ dialog_id }}-title" tabindex="-1" autofocus>
         {{ title }}{% if object_name %} · {{ object_name }}{% endif %}
       </h2>
-      <button type="button" class="app-action" data-close-dialog data-tip="关闭" aria-label="关闭{{ title }}">{% icon "close" %}</button>
+      <button type="button" class="app-action" data-close-dialog commandfor="{{ dialog_id }}" command="close" data-tip="关闭" aria-label="关闭{{ title }}">{% icon "close" %}</button>
     </div>
 
     <div class="app-dialog-body">
@@ -36,7 +41,7 @@
     </div>
 
     <div class="app-dialog-footer">
-      <button type="button" class="btn btn-outline-secondary" data-close-dialog>{% if action == "cancel" %}返回{% else %}取消{% endif %}</button>
+      <button type="button" class="btn btn-outline-secondary" data-close-dialog commandfor="{{ dialog_id }}" command="close">{% if action == "cancel" %}返回{% else %}取消{% endif %}</button>
       {% include "includes/_dialog_submit.html" %}
     </div>
   </form>

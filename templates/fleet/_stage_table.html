@@ -16,11 +16,13 @@
     </thead>
     <tbody>
       {% for row in stage_rows reversed %}
-        <tr>
+        <tr data-stage="{{ row.stage.pk }}">
           <th scope="row">
-            第 {{ row.stage_order }} 级
+            <button type="button" class="stage-select" data-value="number" disabled>第 {{ row.stage_order }} 级</button>
             {% if row.stage_order < 1 %}
               <span class="stage-invalid">{% icon "warning" %}旧级序无效，请核对后编辑为正整数。</span>
+            {% elif row.order_break %}
+              <span class="stage-invalid">{% icon "warning" %}核对级序</span>
             {% elif row.stage_order == 1 %}
               <span class="stage-first">起飞级</span>
             {% endif %}
@@ -28,24 +30,24 @@
           <td class="stage-parts">
             <div>
               {% icon "engines" %}<span class="visually-hidden">引擎</span>
-              {% if row.stage.engine %}{{ row.stage.engine }} ×{{ row.stage.engine_count }}{% else %}—{% endif %}
+              <span data-value="engine">{% if row.stage.engine %}{{ row.stage.engine }} ×{{ row.stage.engine_count }}{% else %}—{% endif %}</span>
             </div>
             <div>
               {% icon "tanks" %}<span class="visually-hidden">燃料罐</span>
-              {% if row.stage.fuel_tank %}{{ row.stage.fuel_tank }} ×{{ row.stage.tank_count }}{% else %}—{% endif %}
+              <span data-value="tank">{% if row.stage.fuel_tank %}{{ row.stage.fuel_tank }} ×{{ row.stage.tank_count }}{% else %}—{% endif %}</span>
             </div>
           </td>
-          <td class="text-end"><span>结构质量 (t)</span>{{ row.stage.structure_mass|floatformat:2 }}</td>
-          <td class="text-end"><span>燃料质量 (t)</span>{{ row.fuel_mass|floatformat:2|default:"—" }}</td>
-          <td class="text-end"><span>m₀ (t)</span>{{ row.m0|floatformat:2|default:"—" }}</td>
-          <td class="text-end"><span>m_f (t)</span>{{ row.mf|floatformat:2|default:"—" }}</td>
+          <td class="text-end"><span>结构质量 (t)</span><bdi data-value="structure">{{ row.stage.structure_mass|floatformat:2 }}</bdi></td>
+          <td class="text-end"><span>燃料质量 (t)</span><bdi data-value="fuel">{{ row.fuel_mass|floatformat:2|default:"—" }}</bdi></td>
+          <td class="text-end"><span>m₀ (t)</span><bdi data-value="m0">{{ row.m0|floatformat:2|default:"—" }}</bdi></td>
+          <td class="text-end"><span>m_f (t)</span><bdi data-value="mf">{{ row.mf|floatformat:2|default:"—" }}</bdi></td>
           <td class="text-end stage-dv">
-            <span>单级 Δv (m/s)</span>{{ row.delta_v|floatformat:0|default:"—" }}
+            <span>单级 Δv (m/s)</span><bdi data-value="dv">{{ row.delta_v|floatformat:0|default:"—" }}</bdi>
             {% if total_dv %}
               <div class="dv-share" aria-hidden="true"><div style="width: {% widthratio row.delta_v total_dv 100 %}%"></div></div>
             {% endif %}
           </td>
-          <td class="text-end stage-cumulative"><span>累计 Δv (m/s)</span>{{ row.cumulative|floatformat:0|default:"—" }}</td>
+          <td class="text-end stage-cumulative"><span>累计 Δv (m/s)</span><bdi data-value="cumulative">{{ row.cumulative|floatformat:0|default:"—" }}</bdi></td>
           <td class="stage-actions">{% include "fleet/_stage_actions.html" %}</td>
         </tr>
       {% endfor %}

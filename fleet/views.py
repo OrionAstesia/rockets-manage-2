@@ -138,12 +138,23 @@ class RocketDetailView(DialogCrudMixin, DetailView):
         else:
             rows = [{"stage_order": stage.stage_order} for stage in stages]
         ctx["stage_rows"] = rows
+        # 只标记原始编号的断点，不在查看或模拟时重排。
+        expected = 1
         for row, stage in zip(rows, stages):
+            if stage.stage_order != expected and "order_warning" not in ctx:
+                if stage.stage_order < 1:
+                    ctx["order_warning"] = "存在旧第 0 级，请核对后编辑或重新编号。"
+                elif expected == 1:
+                    ctx["order_warning"] = "缺少第 1 级，请核对起飞级或重新编号。"
+                else:
+                    ctx["order_warning"] = "级序不连续，请核对缺失的级或重新编号。"
             prefix = f"e{stage.pk}"
             editing = self.open_dialog == "edit" and self.open_pk == stage.pk
             row.update(
                 stage=stage, prefix=prefix, open_edit=editing,
+                order_break=stage.stage_order != expected,
                 edit_id=f"dlg-edit-{stage.pk}", del_id=f"dlg-del-{stage.pk}",
                 form=self.bound_form if editing else self.build_form(None, stage, prefix=prefix),
             )
+            expected = stage.stage_order + 1
         return ctx

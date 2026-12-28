@@ -2,7 +2,7 @@
 <section aria-labelledby="performance-title">
   <header class="rocket-heading">
     <h2 id="performance-title">{% icon "rockets" %}起飞性能<small class="section-code" aria-hidden="true">LIFTOFF PERFORMANCE</small></h2>
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-copy">{% icon "copy" %}复制火箭</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-copy" commandfor="dlg-copy" command="show-modal">{% icon "copy" %}复制火箭</button>
   </header>
   <div class="rocket-panel simulation">
     <form method="get" id="performance-inputs">
@@ -26,7 +26,11 @@
         </div>
         <div>
           <dt>{% icon "twr" %}起飞推重比</dt>
-          <dd{% if performance.twr != None and performance.twr <= 1 %} class="twr-low"{% endif %}>{{ performance.twr|floatformat:2|default:"—" }}</dd>
+          {% if performance.twr != None and performance.twr <= 1 %}
+            <dd class="twr-low">{{ performance.twr|floatformat:2 }}<small>{% icon "warning" %}推重比 ≤ 1，当前推力不足以垂直起飞。</small></dd>
+          {% else %}
+            <dd>{{ performance.twr|floatformat:2|default:"—" }}</dd>
+          {% endif %}
         </div>
         <div class="metric-total">
           <dt>{% icon "total_dv" %}总 Δv <span>m/s</span></dt>
@@ -37,9 +41,6 @@
         <ul class="simulation-warning list-unstyled mb-0">
           {% for issue in performance.issues %}<li>{% icon "warning" %}{{ issue }}</li>{% endfor %}
         </ul>
-      {% endif %}
-      {% if performance.twr != None and performance.twr <= 1 %}
-        <div class="simulation-warning twr-low">{% icon "warning" %}推重比不超过 1，当前推力不足以垂直起飞。</div>
       {% endif %}
       <div class="simulation-footer">
         <div class="simulation-conditions">
@@ -57,7 +58,7 @@
         {% elif not has_site %}
           <a class="btn btn-sm btn-create" href="{% url 'ops:save_sites' rocket.program_id %}">{% icon "sites" %}先添加发射场</a>
         {% else %}
-          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-plan">{% icon "plan" %}创建发射计划</button>
+          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-plan" commandfor="dlg-plan" command="show-modal">{% icon "plan" %}创建发射计划</button>
         {% endif %}
       </div>
     {% else %}

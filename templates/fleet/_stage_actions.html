@@ -9,8 +9,8 @@
   <button type="button" class="app-action" popovertarget="stage-actions-{{ row.stage.pk }}"
           data-tip="更多" aria-label="第 {{ row.stage_order }} 级的更多操作">{% icon "more" %}</button>
   <div class="app-menu" popover="auto" id="stage-actions-{{ row.stage.pk }}">
-    <button type="button" data-open-dialog="{{ row.edit_id }}">{% icon "edit" %}编辑第 {{ row.stage_order }} 级</button>
+    <button type="button" data-open-dialog="{{ row.edit_id }}" commandfor="{{ row.edit_id }}" command="show-modal">{% icon "edit" %}编辑第 {{ row.stage_order }} 级</button>
     <button type="submit" name="action" value="copy_stage">{% icon "copy" %}复制第 {{ row.stage_order }} 级</button>
-    <button type="button" class="app-danger" data-open-dialog="{{ row.del_id }}">{% icon "delete" %}删除第 {{ row.stage_order }} 级</button>
+    <button type="button" class="app-danger" data-open-dialog="{{ row.del_id }}" commandfor="{{ row.del_id }}" command="show-modal">{% icon "delete" %}删除第 {{ row.stage_order }} 级</button>
   </div>
 </form>

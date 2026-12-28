@@ -1,5 +1,6 @@
-"""Spec 14 第二阶段。使用已有三级火箭夹具核对质量、推力与完整操作流程。"""
+"""火箭设计与级序分析。使用三级火箭夹具核对性能、展示与操作流程。"""
 
+import re
 from datetime import date
 from unittest.mock import patch
 
@@ -61,6 +62,42 @@ class PerformanceTests(ThreeStageRocketMixin, TestCase):
         for row in response.context["stage_rows"]:
             share = round(row["delta_v"] / total * 100)
             self.assertContains(response, f'width: {share}%')
+
+    def test_diagram_and_table_share_stage_keys_and_display_order(self):
+        response = self.client.get(self.url, {"payload": self.payload.pk})
+        html = response.content.decode()
+        ids = [str(row["stage"].pk) for row in reversed(response.context["stage_rows"])]
+        self.assertEqual(re.findall(r'data-stage="(\d+)"', html), ids + ids)
+        self.assertContains(response, 'type="button" class="stage-node"', count=3)
+        self.assertContains(response, 'type="button" class="stage-select"', count=3)
+        self.assertContains(response, 'aria-label="选择第 1 级，起飞级"', count=1)
+        self.assertContains(response, 'data-value="m0">22.10</bdi>')
+        self.assertNotContains(response, "核对级序")
+
+    def test_single_stage_and_empty_rocket(self):
+        self.rocket.stages.exclude(stage_order=1).delete()
+        response = self.client.get(self.url)
+        self.assertContains(response, "级序示意 · 非等比例")
+        self.assertContains(response, 'class="stage-node"', count=1)
+        self.assertContains(response, 'class="stage-first"', count=1)
+        self.rocket.stages.all().delete()
+        response = self.client.get(self.url)
+        self.assertNotContains(response, "级序示意")
+        self.assertNotContains(response, "stage-readout")
+        self.assertContains(response, "还没有配置级")
+
+    def test_broken_order_is_marked_without_repairing_it_on_get(self):
+        stages = self.rocket.stages
+        stages.filter(stage_order=2).delete()
+        response = self.client.get(self.url)
+        self.assertContains(response, "级序不连续")
+        self.assertContains(response, 'class="stage-node order-break"', count=1)
+        self.assertEqual(list(stages.order_by("stage_order").values_list("stage_order", flat=True)), [1, 3])
+        stages.filter(stage_order=1).delete()
+        response = self.client.get(self.url)
+        self.assertContains(response, "缺少第 1 级")
+        self.assertContains(response, "选择第 3 级，级序待核查")
+        self.assertNotContains(response, 'class="stage-first"')
 
     def test_low_twr_and_stale_notice_are_independent_of_planning(self):
         response = self.client.get(self.url, {"payload_mass": 50})

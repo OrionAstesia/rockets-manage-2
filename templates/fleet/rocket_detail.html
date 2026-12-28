@@ -7,19 +7,26 @@
 {% block content %}
 <div class="rocket-view">
   {% include "fleet/_performance.html" %}
-  <section>
+  <section id="stage-analysis" data-rocket="{{ rocket.pk }}">
     <header class="rocket-heading">
       <h2 id="stage-title">{% icon "stages" %}级序与 Δv <span>共 {{ stage_rows|length }} 级</span><small class="section-code" aria-hidden="true">STAGE ANALYSIS</small></h2>
       {% if stage_rows %}
         <div class="d-flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">{% icon "renumber" %}重新编号</button>
-          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-insert">{% icon "add" %}插入一级</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber" commandfor="dlg-renumber" command="show-modal">{% icon "renumber" %}重新编号</button>
+          <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-insert" commandfor="dlg-insert" command="show-modal">{% icon "add" %}插入一级</button>
         </div>
       {% endif %}
     </header>
     {% if stage_rows %}
-      <p class="stage-direction" id="stage-direction">底部第 1 级是最先点火的起飞级。Δv 自下而上累加。</p>
-      {% include "fleet/_stage_table.html" %}
+      {% if order_warning %}
+        <p class="simulation-warning" id="stage-direction">{% icon "warning" %}{{ order_warning }} 图表按当前编号展示。</p>
+      {% else %}
+        <p class="stage-direction" id="stage-direction">底部第 1 级是最先点火的起飞级。Δv 自下而上累加。</p>
+      {% endif %}
+      <div class="stage-layout">
+        {% include "fleet/_stage_diagram.html" %}
+        <div class="stage-data">{% include "fleet/_stage_table.html" %}</div>
+      </div>
     {% else %}
       <p class="rocket-panel stage-empty">{% icon "stages" %}这枚火箭还没有配置级。点右下角的「＋」添加一级。</p>
     {% endif %}
@@ -52,6 +59,7 @@
   </div>
 </div>
 <script defer src="{% static 'js/performance.js' %}"></script>
+<script defer src="{% static 'js/stages.js' %}"></script>
 
 {% include "includes/_dialog.html" with dialog_id="dlg-copy" title="复制火箭" object_name=rocket.name action="copy_rocket" form=copy_form prefix="copy" is_open=open_copy %}
 {% include "includes/_dialog.html" with dialog_id="dlg-insert" title="插入一级" action="insert" form=insert_form prefix="insert" is_open=open_insert %}

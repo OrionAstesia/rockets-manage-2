@@ -46,11 +46,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const opener = event.target.closest("[data-open-dialog]");
     if (opener) {
       const dialog = document.getElementById(opener.dataset.openDialog);
-      if (dialog) openDialog(dialog, opener);
+      if (dialog) {
+        // 有脚本时沿用焦点和菜单管理，无脚本时由 commandfor 打开弹窗。
+        event.preventDefault();
+        openDialog(dialog, opener);
+      }
       return;
     }
     const dialog = event.target.closest("dialog.app-dialog");
     if (dialog && (event.target === dialog || event.target.closest("[data-close-dialog]"))) {
+      event.preventDefault();
       dialog.close();
     }
   });
