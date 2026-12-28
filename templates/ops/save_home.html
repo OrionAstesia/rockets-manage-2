@@ -46,7 +46,8 @@
       </header>
       <div class="save-panel">
         {% for craft in spacecraft %}
-        <article class="save-craft" id="spacecraft-{{ craft.pk }}">
+        <article class="save-craft{% if craft.situation == 'DESTROYED' %} craft-destroyed{% elif not craft.is_active %} craft-retired{% endif %}"
+                 id="spacecraft-{{ craft.pk }}"{% if craft.origin %} data-source="flight-{{ craft.origin.pk }}"{% endif %}>
           <span class="save-symbol">{% icon "craft" craft.craft_type %}</span>
           <div class="mission-title">
             <strong>{{ craft.name }}</strong>
@@ -57,15 +58,20 @@
             {% endif %}
           </div>
           <div class="craft-details">
-            <div>{{ craft.get_craft_type_display }} · {{ craft.body }} ·
+            <div class="craft-orbit">
+              <span>{{ craft.get_craft_type_display }}</span>
+              <span>{% icon "bodies" %}{{ craft.body }}</span>
               {% if craft.situation == "DESTROYED" %}
                 {% include "includes/_status.html" with tone="danger" symbol="destroyed" label=craft.get_situation_display %}
-              {% else %}{{ craft.get_situation_display }}{% endif %}
+              {% else %}<span>{{ craft.get_situation_display }}</span>{% endif %}
             </div>
-            <div>轨道周期 <span class="craft-period">{{ craft.period }}</span></div>
-            {% if craft.source_flight_id and craft.source_flight.program_id == save.pk %}
-              <div>来源任务 <a href="{% url 'ops:save_home' save.pk %}#flight-{{ craft.source_flight_id }}">{{ craft.source_flight }}</a></div>
-            {% endif %}
+            <dl>
+              <dt>轨道周期</dt><dd class="craft-period">{{ craft.period }}</dd>
+              {% if craft.origin %}
+                <dt>来源任务</dt>
+                <dd><a aria-describedby="mission-dates-{{ craft.origin.pk }}" href="{% url 'ops:save_home' save.pk %}#flight-{{ craft.origin.pk }}">{{ craft.origin }}</a></dd>
+              {% endif %}
+            </dl>
           </div>
           <div class="app-actions">
             <a class="app-action" data-tip="编辑" href="?action=update&amp;entity=spacecraft&amp;pk={{ craft.pk }}" aria-label="编辑航天器 {{ craft.name }}">{% icon "edit" %}</a>
@@ -78,6 +84,7 @@
     </section>
   </div>
 </div>
+<script defer src="{% static 'js/missions.js' %}"></script>
 
 {% if dialog_action %}
   {% include "includes/_dialog.html" with dialog_id="dlg-task" title=dialog_title action=dialog_action pk=target.pk is_open=True %}

@@ -112,13 +112,20 @@ class SaveHomeView(TemplateView):
             pending=Q(state=FlightState.PLANNED)
         ).order_by("-pending", F("planned_date").asc(nulls_last=True), "-pk")
         planned, history = [], []
+        by_id = {}
         for flight in flights:
             flight.result = result_text(flight)
+            flight.craft_count = 0
+            by_id[flight.pk] = flight
             (planned if flight.pending else history).append(flight)
         history.sort(key=lambda f: f.actual_date or f.planned_date or date.min, reverse=True)
-        spacecraft = self.save.spacecraft.select_related("body", "source_flight").order_by("-is_active", "name")
+        # 只从当前存档已加载的任务中解析来源，旧数据中的跨存档引用不参与展示和计数。
+        spacecraft = self.save.spacecraft.select_related("body").order_by("-is_active", "name")
         for craft in spacecraft:
             craft.period = period_text(craft)
+            craft.origin = by_id.get(craft.source_flight_id)
+            if craft.origin:
+                craft.origin.craft_count += 1
         ctx.update(
             save=self.save, flights=planned + history, spacecraft=spacecraft,
             next_launch=planned[0] if planned and planned[0].planned_date else None,

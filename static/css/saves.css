@@ -82,13 +82,57 @@
   border-bottom: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius) var(--tblr-border-radius) 0 0;
 }
-.mission { padding: .875rem 1rem; }
+.mission { padding: .75rem 1rem; scroll-margin-top: 1rem; }
 .mission-title { font-size: 1rem; font-weight: 600; }
 .mission-title strong { font-weight: 600; }
 .mission-dates { gap: .25rem .75rem; }
 .mission-dates span { white-space: nowrap; }
 .save-view time, .craft-period, .mission-details a { font-family: var(--tblr-font-monospace); }
 .mission-dates time { color: var(--tblr-body-color); }
+/* 只调整存档内的任务，存档列表的近期发射仍使用普通链接。 */
+.mission .mission-heading {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr) auto;
+}
+.mission .mission-title { display: contents; }
+.mission .mission-title .badge { justify-self: start; }
+.mission-select {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  justify-self: start;
+  min-width: var(--app-target);
+  max-width: 100%;
+  min-height: var(--app-target);
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.mission-select:enabled > span:first-child {
+  text-decoration: underline dotted var(--app-input-border);
+  text-underline-offset: .25em;
+}
+.mission-select:is(:enabled:hover, :focus-visible, [aria-pressed="true"]) > span:first-child {
+  color: var(--tblr-link-color);
+  text-decoration: underline;
+}
+.mission-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font: 600 .8125rem var(--tblr-font-monospace);
+  color: var(--tblr-link-color);
+}
+.mission-count .icon, .craft-orbit .icon { --tblr-icon-size: 1rem; flex: none; }
+.mission .mission-dates {
+  display: grid;
+  gap: .125rem;
+  text-align: right;
+}
+.mission .mission-dates time { display: inline-block; margin-left: .25rem; }
 .mission-next {
   box-shadow: inset 3px 0 var(--tblr-link-color);
   background: color-mix(in srgb, var(--tblr-link-color) 5%, var(--tblr-bg-surface));
@@ -100,6 +144,7 @@
 .mission-failure { color: var(--tblr-danger-text); }
 .mission-details > span { max-width: 100%; }
 .mission .app-actions { justify-content: flex-start; }
+.mission .app-actions > .btn { min-width: 7.25rem; }
 
 /* 航天器 */
 .save-craft {
@@ -110,10 +155,41 @@
 }
 .save-craft .save-symbol {
   grid-row: 1 / 3;
+  width: 3rem;
+  height: 3rem;
   border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+.save-craft .save-symbol svg { width: 1.75rem; height: 1.75rem; }
+.craft-retired .save-symbol { color: var(--tblr-secondary-color); }
+.craft-destroyed .save-symbol { color: var(--tblr-danger-text); }
+:is(.craft-retired, .craft-destroyed) .save-symbol {
+  background: color-mix(in srgb, currentColor 8%, var(--tblr-bg-surface));
 }
 .save-craft .app-actions { grid-area: 1 / 3; align-self: start; }
 .craft-details { grid-column: 2 / -1; line-height: 1.7; }
+.craft-orbit, .craft-orbit > span {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+}
+.craft-orbit { flex-wrap: wrap; gap: .25rem .875rem; color: var(--tblr-body-color); }
+.craft-details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: .75rem;
+  margin: .5rem 0 0;
+}
+.craft-details dt { font-weight: 400; }
+.craft-details dd { margin: 0; }
+.craft-period { color: var(--tblr-body-color); text-wrap: balance; }
+
+/* 原生锚点负责定位。脚本可用时，预览、固定选择和来源行共用一种标记。 */
+.mission:target:has(.mission-select:disabled), .save-grid .is-linked {
+  background-color: var(--tblr-active-bg);
+  box-shadow: inset 4px 0 var(--tblr-link-color);
+}
+.save-craft.is-linked .mission-title strong { text-decoration: underline; text-underline-offset: .25em; }
 
 @container saves (width < 46rem) {
   .save-grid { grid-template-columns: minmax(0, 1fr); }
@@ -127,13 +203,31 @@
   .save-totals b { min-width: 0; }
   .mission-dates { flex-basis: 100%; }
 }
+@container (width < 32rem) {
+  .mission .mission-heading { grid-template-columns: 5.75rem minmax(0, 1fr); gap: .25rem .5rem; }
+  .mission .mission-dates {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: .25rem 1rem;
+    text-align: left;
+  }
+}
 @container (width < 26rem) {
   .save-totals .icon { display: none; }
   .save-craft { grid-template-columns: auto minmax(0, 1fr); }
   .save-craft .app-actions { grid-area: auto / 1 / auto / -1; }
+  .craft-details dl { column-gap: .5rem; }
   .mission, .save-recent, .save-craft { padding: .875rem; }
 }
 @container (width < 22rem) {
   .save-craft .save-symbol { grid-row: 1; }
   .craft-details { grid-column: 1 / -1; }
+}
+/* 触屏的图标带文字，窄屏将编辑和更多放到同一行。 */
+@media (any-pointer: coarse), (max-width: 575.98px) {
+  @container (width < 22.375rem) {
+    .mission .app-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mission .app-actions > .app-action { width: 100%; }
+    .mission .app-actions > .btn:not(.btn-primary) { grid-column: 1 / -1; }
+  }
 }

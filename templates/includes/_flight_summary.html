@@ -5,10 +5,15 @@
     {% if recent %}
       <a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.name }}</a>
     {% else %}
-      <strong>{{ flight.name }}</strong>
+      <button type="button" class="mission-select" aria-describedby="mission-dates-{{ flight.pk }}" disabled>
+        <span>{{ flight.name }}</span>
+        {% if flight.craft_count %}
+          <span class="mission-count">{% icon "spacecraft" %}<span class="visually-hidden">关联航天器</span>{{ flight.craft_count }}</span>
+        {% endif %}
+      </button>
     {% endif %}
   </div>
-  <div class="mission-dates">
+  <div class="mission-dates"{% if not recent %} id="mission-dates-{{ flight.pk }}"{% endif %}>
     {% if recent or flight.planned_date or not flight.actual_date %}
       <span>{% if flight == next_launch %}下次发射{% else %}计划{% endif %}
         {% if flight.planned_date %}<time datetime="{{ flight.planned_date|date:'Y-m-d' }}">{{ flight.planned_date|date:"Y-m-d" }}</time>{% elif flight.state == "PLANNED" %}未定{% else %}—{% endif %}

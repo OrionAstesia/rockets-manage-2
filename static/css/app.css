@@ -342,11 +342,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .type-icon svg { width: 1.125rem; height: 1.125rem; vertical-align: -.25em; }
 h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: -.25em; }
 .list-group { --tblr-list-group-bg: var(--tblr-bg-surface); }
-.app-main article[id^="flight-"]:target {
-  scroll-margin-top: 1rem;
-  background-color: var(--tblr-active-bg);
-  box-shadow: inset 4px 0 var(--tblr-link-color);
-}
 .table-responsive { background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); }
 .table-responsive .table { margin-bottom: 0; }
 .table.table-sm { --tblr-table-cell-padding-x: .75rem; --tblr-table-cell-padding-y: .625rem; }

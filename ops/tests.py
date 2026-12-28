@@ -632,10 +632,40 @@ class SaveHomeTests(TestCase):
         self.assertEqual(positions, sorted(positions))
 
     def test_no_next_launch_for_undated_plans(self):
+        self.save.flights.create(name="待定", rocket=self.rocket, site=self.site)
         page = self.client.get(self.url)
         self.assertNotContains(page, "下次发射")
         self.assertNotContains(page, "历史记录")
-        self.assertContains(page, "未定")
+        self.assertContains(page, "未定", count=2)
+
+    def test_same_name_flights_have_separate_spacecraft_groups(self):
+        self.submit("launch", actual_date="2026-04-01", result_code=0)
+        second = self.save.flights.create(
+            name=self.flight.name, rocket=self.rocket, site=self.site,
+            state=FlightState.LAUNCHED, actual_date=date(2026, 4, 2), result_code=0,
+        )
+        for name, source in (("甲", self.flight), ("乙", self.flight), ("丙", second), ("独立", None)):
+            self.save.spacecraft.create(name=name, body=self.body, source_flight=source)
+        page = self.client.get(self.url)
+        self.assertEqual([(f.pk, f.craft_count) for f in page.context["flights"]],
+                         [(second.pk, 1), (self.flight.pk, 2)])
+        self.assertContains(page, 'class="mission-select"', count=2)
+        self.assertContains(page, 'data-source=', count=3)
+        for flight, count in ((self.flight, 2), (second, 1)):
+            self.assertContains(page, f'data-source="flight-{flight.pk}"', count=count)
+            self.assertContains(page, f'href="{self.url}#flight-{flight.pk}"', count=count)
+
+    def test_clearing_source_removes_link_and_count_but_keeps_craft(self):
+        self.submit("launch", actual_date="2026-04-01", result_code=0)
+        craft = self.save.spacecraft.create(name="独立卫星", body=self.body, source_flight=self.flight)
+        self.assertContains(self.client.get(self.url), 'class="mission-count"')
+        craft.source_flight = None
+        craft.save(update_fields=["source_flight"])
+        page = self.client.get(self.url)
+        self.assertContains(page, craft.name)
+        self.assertNotContains(page, 'class="mission-count"')
+        self.assertNotContains(page, 'data-source=')
+        self.assertNotContains(page, f'#flight-{self.flight.pk}')
 
     def test_source_links_only_target_local_flights(self):
         self.submit("launch", actual_date="2026-04-01", result_code=0)
@@ -646,7 +676,11 @@ class SaveHomeTests(TestCase):
             site=other.sites.create(name="其他场", body=self.body),
         )
         self.save.spacecraft.create(name="旧记录", body=self.body, source_flight=foreign)
+        other.spacecraft.create(name="外部卫星", body=self.body, source_flight=self.flight)
         page = self.client.get(self.url)
+        self.assertEqual(page.context["flights"][0].craft_count, 1)
+        self.assertContains(page, 'data-source=', count=1)
+        self.assertNotContains(page, "外部卫星")
         self.assertContains(page, f'href="{self.url}#flight-{self.flight.pk}">登月</a>')
         self.assertNotContains(page, f'#flight-{foreign.pk}')
         self.assertNotContains(page, foreign.name)
@@ -689,6 +723,9 @@ class SaveHomeTests(TestCase):
         self.assertRedirects(self.submit("delete", entity="flight", confirmed="yes"), self.url)
         craft.refresh_from_db()
         self.assertIsNone(craft.source_flight_id)
+        page = self.client.get(self.url)
+        self.assertContains(page, f'id="spacecraft-{craft.pk}"')
+        self.assertNotContains(page, 'data-source=')
 
     def test_home_routes_and_isolation(self):
         other = Save.objects.create(name="其他")
