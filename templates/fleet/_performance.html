@@ -1,8 +1,8 @@
 {% load icons %}
 <section aria-labelledby="performance-title">
   <header class="rocket-heading">
-    <h2 id="performance-title">{% icon "rockets" %}起飞性能</h2>
-    <button type="button" class="btn btn-sm btn-outline-primary" data-open-dialog="dlg-copy">{% icon "copy" %}复制火箭</button>
+    <h2 id="performance-title">{% icon "rockets" %}起飞性能<small class="section-code" aria-hidden="true">LIFTOFF PERFORMANCE</small></h2>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-copy">{% icon "copy" %}复制火箭</button>
   </header>
   <div class="rocket-panel simulation">
     <form method="get" id="performance-inputs">
@@ -28,7 +28,7 @@
           <dt>{% icon "twr" %}起飞推重比</dt>
           <dd{% if performance.twr != None and performance.twr <= 1 %} class="twr-low"{% endif %}>{{ performance.twr|floatformat:2|default:"—" }}</dd>
         </div>
-        <div>
+        <div class="metric-total">
           <dt>{% icon "total_dv" %}总 Δv <span>m/s</span></dt>
           <dd class="total-dv">{{ total_dv|floatformat:0|default:"—" }}</dd>
         </div>
@@ -52,10 +52,10 @@
         {% if manual %}
           <div class="simulation-manual">
             <span>测试质量无法直接用于计划。请先<a href="{% url 'ops:save_payloads' rocket.program_id %}">登记载荷</a>，或</span>
-            <a class="btn btn-sm btn-outline-primary" href="?body={{ body.pk }}">改为空载并重新计算</a>
+            <a class="btn btn-sm btn-outline-secondary" href="?body={{ body.pk }}">改为空载并重新计算</a>
           </div>
         {% elif not has_site %}
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'ops:save_sites' rocket.program_id %}">{% icon "sites" %}先添加发射场</a>
+          <a class="btn btn-sm btn-create" href="{% url 'ops:save_sites' rocket.program_id %}">{% icon "sites" %}先添加发射场</a>
         {% else %}
           <button type="button" class="btn btn-sm btn-create" data-open-dialog="dlg-plan">{% icon "plan" %}创建发射计划</button>
         {% endif %}

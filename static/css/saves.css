@@ -35,7 +35,7 @@
   padding: .125rem .5rem;
   color: var(--tblr-link-color);
   background: var(--tblr-active-bg);
-  border-radius: .375rem;
+  border-radius: var(--tblr-border-radius-sm);
   font-size: .75rem;
 }
 .save-symbol {
@@ -71,25 +71,33 @@
 .save-recent { padding: 1rem; }
 
 /* 发射日志 */
-.mission-group {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
+.mission-group + .mission-group { margin-top: 1.25rem; }
+.mission-group h3 {
+  margin: 0;
+  padding: .5rem 1rem;
   font-size: .8125rem;
+  font-weight: 600;
   color: var(--tblr-secondary-color);
-  margin: 0 0 .5rem;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius) var(--tblr-border-radius) 0 0;
 }
-.mission-group::after { content: ""; flex: 1; border-top: 1px solid var(--tblr-border-color); }
-.mission + .mission-group { margin-top: 1.5rem; }
-.mission { padding: 1rem; margin-bottom: .75rem; }
-.mission-title { font-size: .9375rem; font-weight: 600; }
+.mission { padding: .875rem 1rem; }
+.mission-title { font-size: 1rem; font-weight: 600; }
 .mission-title strong { font-weight: 600; }
 .mission-dates { gap: .25rem .75rem; }
 .mission-dates span { white-space: nowrap; }
-.mission-dates time { color: var(--tblr-body-color); font-variant-numeric: tabular-nums; }
-.mission-next { border-color: color-mix(in srgb, var(--tblr-link-color) 60%, var(--tblr-border-color)); }
+.save-view time, .craft-period, .mission-details a { font-family: var(--tblr-font-monospace); }
+.mission-dates time { color: var(--tblr-body-color); }
+.mission-next {
+  box-shadow: inset 3px 0 var(--tblr-link-color);
+  background: color-mix(in srgb, var(--tblr-link-color) 5%, var(--tblr-bg-surface));
+}
+.mission-next time { font-size: .9375rem; }
 .mission-next .mission-dates, .mission-next time { color: var(--tblr-link-color); font-weight: 600; }
-.mission-details { margin-top: .5rem; gap: .375rem 1rem; }
+.mission-details { margin-top: .25rem; gap: .25rem 1rem; }
+.mission-success { color: var(--tblr-success-text); }
+.mission-failure { color: var(--tblr-danger-text); }
 .mission-details > span { max-width: 100%; }
 .mission .app-actions { justify-content: flex-start; }
 
@@ -100,7 +108,10 @@
   gap: .25rem .75rem;
   padding: 1rem;
 }
-.save-craft .save-symbol { grid-row: 1 / 3; }
+.save-craft .save-symbol {
+  grid-row: 1 / 3;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
 .save-craft .app-actions { grid-area: 1 / 3; align-self: start; }
 .craft-details { grid-column: 2 / -1; line-height: 1.7; }
 

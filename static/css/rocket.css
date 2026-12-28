@@ -15,7 +15,7 @@
 .rocket-heading, .simulation-footer { justify-content: space-between; }
 .rocket-heading { margin-bottom: .75rem; }
 .rocket-heading h2 { display: flex; align-items: center; font-size: 1.0625rem; margin: 0; }
-.rocket-heading h2 span { margin-left: .75rem; font-size: .8125rem; font-weight: 400; color: var(--tblr-secondary-color); }
+.rocket-heading h2 span { margin-left: .75rem; font: 500 .8125rem var(--tblr-font-monospace); color: var(--tblr-secondary-color); }
 .rocket-panel {
   background: var(--tblr-bg-surface);
   border: 1px solid var(--tblr-border-color);
@@ -23,7 +23,13 @@
 }
 
 /* 模拟输入、四项指标与计算条件 */
-.simulation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.25rem; }
+.simulation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem;
+  border-top: 3px solid var(--tblr-link-color);
+}
 #performance-inputs {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto;
@@ -45,6 +51,7 @@
   overflow: hidden;
 }
 .performance-metrics > div { padding: 1rem 1.25rem; background: var(--sidebar); }
+.performance-metrics .metric-total { background: var(--tblr-active-bg); }
 .performance-metrics dt {
   display: flex;
   align-items: center;
@@ -55,7 +62,11 @@
 }
 .performance-metrics dt span { margin-left: auto; }
 .performance-metrics dt .icon { --tblr-icon-size: 1.125rem; color: var(--tblr-link-color); }
-.performance-metrics dd { margin: .5rem 0 0; font: 600 clamp(1.5rem, 2.5cqi, 1.75rem)/1.2 var(--tblr-font-monospace); }
+.performance-metrics dd {
+  margin: .5rem 0 0;
+  font: 600 clamp(1.5rem, 2.5cqi, 1.75rem)/1.2 var(--tblr-font-monospace);
+  text-align: right;
+}
 .total-dv, .stage-first { color: var(--tblr-link-color); }
 .simulation-conditions, .simulation-manual, .simulation-warning, .stage-direction, .rocket-notes {
   font-size: .8125rem;
@@ -71,14 +82,22 @@
   padding: .625rem .75rem;
   color: var(--tblr-warning-text);
   background: color-mix(in srgb, currentColor 8%, var(--tblr-bg-surface));
-  border-radius: .375rem;
+  border-radius: var(--tblr-border-radius);
   line-height: 1.65;
 }
-.twr-low, .stage-invalid { color: var(--tblr-danger-text); }
+.twr-low, .stage-invalid { color: var(--tblr-warning-text); }
 
 /* 级序表 */
 .stage-direction { margin: 0 0 .75rem; }
-.stage-empty { padding: 1.5rem 1rem; margin: 0; color: var(--tblr-secondary-color); }
+.stage-empty {
+  padding: 1.5rem 1rem 1.5rem 2rem;
+  margin: 0;
+  color: var(--tblr-secondary-color);
+  background-image: repeating-linear-gradient(-45deg, var(--tblr-border-color) 0 3px, transparent 3px 7px);
+  background-size: .875rem 100%;
+  background-repeat: no-repeat;
+}
+.stage-table th[scope="row"], .stage-parts { font-family: var(--tblr-font-monospace); }
 .stage-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
 .stage-table tbody tr:last-child th { border-bottom: 0; }
 .stage-first, .stage-invalid { display: block; margin-top: .25rem; font-size: .75rem; }
@@ -92,11 +111,12 @@
 .dv-share {
   margin: .375rem 0 0 auto;
   max-width: 5rem;
-  height: .25rem;
-  border-radius: 1rem;
+  height: .3125rem;
   background: var(--tblr-border-color);
+  /* 十等分刻度覆盖整条轨道，填充长度仍由实际 Δv 占比决定。 */
+  mask-image: repeating-linear-gradient(to right, black 0 calc(10% - 1px), transparent calc(10% - 1px) 10%);
 }
-.dv-share > div { height: 100%; border-radius: inherit; background: var(--tblr-link-color); }
+.dv-share > div { height: 100%; background: var(--tblr-link-color); }
 
 .rocket-notes details + details { border-top: 1px solid var(--tblr-border-color); }
 .rocket-notes summary { padding: .875rem 1rem; color: var(--tblr-body-color); cursor: pointer; }
@@ -135,6 +155,7 @@
   .performance-metrics > div { padding: .875rem; }
 }
 @container (width < 42rem) {
+  .rocket-heading .section-code { display: none; }
   #performance-inputs, .performance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #performance-inputs .app-field:first-child, #performance-inputs button { grid-column: 1 / -1; }
   #performance-inputs button { margin-top: 0; }

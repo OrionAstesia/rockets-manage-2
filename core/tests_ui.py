@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节和文档 15 UI-1 至 UI-7）。
+（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16 UI-8）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -181,6 +181,17 @@ class ModalShellTests(TestCase):
         self.assertEqual(html.count('aria-labelledby="stage-title"'), 1)
         self.assertIn('tabindex="0" role="region" aria-labelledby="stage-title"', html)
 
+    def test_section_captions_are_decorative(self):
+        pages = [
+            (reverse("ops:save_home", args=[self.save.pk]), ["FLIGHT LOG", "SPACECRAFT"]),
+            (reverse("fleet:rocket_detail", args=[self.rocket.pk]), ["LIFTOFF PERFORMANCE", "STAGE ANALYSIS"]),
+        ]
+        for url, captions in pages:
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                self.assertEqual(re.findall(r'<small class="section-code" aria-hidden="true">([^<]+)</small>', html),
+                                 captions)
+
     def test_manual_mass_hint_remains_available_with_a_validation_error(self):
         url = reverse("fleet:rocket_detail", args=[self.rocket.pk])
         html = self.client.get(url, {"payload_mass": "-1"}).content.decode()
@@ -272,6 +283,24 @@ class ModalShellTests(TestCase):
         self.assertNotIn("取消计划", html)
         for label in ("已发射", "结果 成功", "已退役", "已损毁"):
             self.assertIn(label, html)
+
+    def test_flight_panels_keep_record_anchors_and_highlight_only_next_dated_plan(self):
+        url = reverse("ops:save_home", args=[self.save.pk])
+        common = {"program": self.save, "rocket": self.rocket, "site": self.site, "name": "同名任务"}
+        undated = FlightLog.objects.create(**common)
+        failed = FlightLog.objects.create(**common, state=FlightState.FAILED, result_code=-1)
+        html = self.client.get(url).content.decode()
+        self.assertNotIn("mission-next", html)
+        self.assertIn("结果 失败", html)
+
+        later = FlightLog.objects.create(**common, planned_date="2027-02-10")
+        first = FlightLog.objects.create(**common, planned_date="2027-02-01")
+        html = self.client.get(url).content.decode()
+        self.assertEqual(html.count('class="save-panel mission-group"'), 2)
+        self.assertEqual(re.findall(r'id="flight-(\d+)"', html),
+                         [str(f.pk) for f in (first, later, undated, failed)])
+        self.assertEqual(html.count("mission-next"), 1)
+        self.assertIn(f'class="mission mission-next" id="flight-{first.pk}"', html)
 
     def test_old_new_entry_links_are_gone(self):
         """旧的「右上角 + 新增 / + 新增一级」链接不该再出现。"""

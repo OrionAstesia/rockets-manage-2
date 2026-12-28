@@ -18,7 +18,7 @@
   background: var(--tblr-active-bg);
   color: var(--tblr-link-color);
   padding: .25rem .5rem;
-  border-radius: .375rem;
+  border-radius: var(--tblr-border-radius-sm);
 }
 .catalog-scope .icon, .schedule-list .icon { --tblr-icon-size: 1.0625rem; flex: none; }
 .catalog .table { --tblr-table-cell-padding-y: .75rem; }
@@ -41,10 +41,10 @@
   height: 2.125rem;
   color: var(--tblr-link-color);
   background: var(--tblr-active-bg);
-  border-radius: .5rem;
+  border-radius: var(--tblr-border-radius);
 }
 .catalog-icon svg { width: 1.25rem; height: 1.25rem; }
-.catalog-date { font-variant-numeric: tabular-nums; }
+.catalog-date { font-family: var(--tblr-font-monospace); }
 .catalog td.catalog-actions { width: 1%; }
 .catalog td.catalog-empty, .schedule-empty { padding: 1.5rem 1rem; color: var(--tblr-secondary-color); }
 .catalog-empty .icon, .schedule-empty .icon { margin-right: .5rem; color: var(--tblr-link-color); }

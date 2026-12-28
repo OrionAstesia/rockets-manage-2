@@ -7,13 +7,13 @@
 <div class="save-view">
   <div class="save-meta mb-3">
     <span class="save-mode">{{ save.get_game_mode_display }}</span>
-    <span>开始日期 {{ save.start_date|default_if_none:"未设置" }}</span>
+    <span>开始日期 {% if save.start_date %}<time datetime="{{ save.start_date|date:'Y-m-d' }}">{{ save.start_date }}</time>{% else %}未设置{% endif %}</span>
     <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ spacecraft|length }}</a>
   </div>
   <div class="save-grid">
     <section id="flights" tabindex="-1" aria-labelledby="flights-title">
       <header class="save-heading">
-        <h2 id="flights-title">{% icon "flights" %}发射日志 <span>{{ flights|length }}</span></h2>
+        <h2 id="flights-title">{% icon "flights" %}发射日志 <span>{{ flights|length }}</span><small class="section-code" aria-hidden="true">FLIGHT LOG</small></h2>
         {% if ready %}
           <div class="d-flex gap-2">
             <a class="btn btn-sm btn-outline-secondary" href="?action=create&amp;entity=flight" aria-label="新增日志">{% icon "flights" %}日志</a>
@@ -24,21 +24,24 @@
       {% if not ready %}
         <div class="save-panel save-empty">{% icon "info" %}{% if not flights %}还没有发射日志。{% endif %}安排发射前，请先添加<a href="{% url 'ops:save_rockets' save.pk %}">火箭</a>和<a href="{% url 'ops:save_sites' save.pk %}">发射场</a>。</div>
       {% endif %}
-      {% for flight in flights %}
-        {% ifchanged flight.pending %}
-          <h3 class="mission-group">{% if flight.pending %}待发计划{% else %}历史记录{% endif %}</h3>
-        {% endifchanged %}
-        <article class="save-panel mission{% if flight == next_launch %} mission-next{% endif %}" id="flight-{{ flight.pk }}" tabindex="-1">
-          {% include "includes/_flight_summary.html" %}
-          {% include "ops/_flight_actions.html" %}
-        </article>
+      {% regroup flights by pending as flight_groups %}
+      {% for group in flight_groups %}
+        <div class="save-panel mission-group">
+          <h3>{% if group.grouper %}待发计划{% else %}历史记录{% endif %}</h3>
+          {% for flight in group.list %}
+            <article class="mission{% if flight == next_launch %} mission-next{% endif %}" id="flight-{{ flight.pk }}" tabindex="-1">
+              {% include "includes/_flight_summary.html" %}
+              {% include "ops/_flight_actions.html" %}
+            </article>
+          {% endfor %}
+        </div>
       {% empty %}
         {% if ready %}<p class="save-panel save-empty">还没有发射日志。点「计划」安排发射，或用「日志」补录任务。</p>{% endif %}
       {% endfor %}
     </section>
     <section id="spacecraft" tabindex="-1" aria-labelledby="spacecraft-title">
       <header class="save-heading">
-        <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ spacecraft|length }}</span></h2>
+        <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ spacecraft|length }}</span><small class="section-code" aria-hidden="true">SPACECRAFT</small></h2>
         <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft" aria-label="新增航天器">{% icon "add" %}航天器</a>
       </header>
       <div class="save-panel">
@@ -59,7 +62,7 @@
                 {% include "includes/_status.html" with tone="danger" symbol="destroyed" label=craft.get_situation_display %}
               {% else %}{{ craft.get_situation_display }}{% endif %}
             </div>
-            <div>轨道周期 {{ craft.period }}</div>
+            <div>轨道周期 <span class="craft-period">{{ craft.period }}</span></div>
             {% if craft.source_flight_id and craft.source_flight.program_id == save.pk %}
               <div>来源任务 <a href="{% url 'ops:save_home' save.pk %}#flight-{{ craft.source_flight_id }}">{{ craft.source_flight }}</a></div>
             {% endif %}

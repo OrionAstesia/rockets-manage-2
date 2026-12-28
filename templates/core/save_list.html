@@ -13,7 +13,7 @@
         <a class="save-name" href="{% url 'ops:save_home' row.obj.pk %}">{{ row.obj.name }}</a>
         <div class="save-meta">
           <span class="save-mode">{{ row.obj.get_game_mode_display }}</span>
-          <span>开始日期 {{ row.obj.start_date|default_if_none:"未设置" }}</span>
+          <span>开始日期 {% if row.obj.start_date %}<time datetime="{{ row.obj.start_date|date:'Y-m-d' }}">{{ row.obj.start_date }}</time>{% else %}未设置{% endif %}</span>
         </div>
       </div>
       <div class="save-totals">

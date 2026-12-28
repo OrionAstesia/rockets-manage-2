@@ -26,5 +26,7 @@
     <span>{% icon "payloads" %}<span class="visually-hidden">载荷</span>{{ flight.payload|default:"无载荷" }}</span>
   {% endif %}
   <span>{% icon "sites" %}<span class="visually-hidden">发射场</span>{{ flight.site }}</span>
-  {% if not recent and flight.result_code != None %}<span>结果 {{ flight.result }}</span>{% endif %}
+  {% if not recent and flight.result_code != None %}
+    <span class="{% if flight.result_code == 0 %}mission-success{% else %}mission-failure{% endif %}">结果 {{ flight.result }}</span>
+  {% endif %}
 </div>

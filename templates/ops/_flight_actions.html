@@ -4,9 +4,9 @@
     <a class="btn btn-sm btn-primary" href="?action=launch&amp;pk={{ flight.pk }}" aria-label="执行发射 {{ flight.name }}">{% icon "rockets" %}执行发射</a>
     <a class="app-action" href="?action=reschedule&amp;pk={{ flight.pk }}" aria-label="改期 {{ flight.name }}" data-tip="改期">{% icon "schedule" %}</a>
   {% elif flight.state == 'LAUNCHED' %}
-    <a class="btn btn-sm btn-outline-success" href="?action=register&amp;pk={{ flight.pk }}" aria-label="登记航天器 {{ flight.name }}">{% icon "spacecraft" %}登记航天器</a>
+    <a class="btn btn-sm btn-create" href="?action=register&amp;pk={{ flight.pk }}" aria-label="登记航天器 {{ flight.name }}">{% icon "spacecraft" %}登记航天器</a>
   {% elif flight.state == 'FAILED' %}
-    <a class="btn btn-sm btn-outline-primary" href="?action=retry&amp;pk={{ flight.pk }}" aria-label="重新计划 {{ flight.name }}">{% icon "retry" %}重新计划</a>
+    <a class="btn btn-sm btn-create" href="?action=retry&amp;pk={{ flight.pk }}" aria-label="重新计划 {{ flight.name }}">{% icon "retry" %}重新计划</a>
   {% else %}
     <a class="btn btn-sm btn-outline-secondary" href="?action=restore&amp;pk={{ flight.pk }}" aria-label="恢复计划 {{ flight.name }}">{% icon "restore" %}恢复计划</a>
   {% endif %}

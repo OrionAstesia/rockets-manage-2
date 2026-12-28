@@ -9,7 +9,7 @@
   {% include "fleet/_performance.html" %}
   <section>
     <header class="rocket-heading">
-      <h2 id="stage-title">{% icon "stages" %}级序与 Δv <span>共 {{ stage_rows|length }} 级</span></h2>
+      <h2 id="stage-title">{% icon "stages" %}级序与 Δv <span>共 {{ stage_rows|length }} 级</span><small class="section-code" aria-hidden="true">STAGE ANALYSIS</small></h2>
       {% if stage_rows %}
         <div class="d-flex gap-2 flex-wrap">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-renumber">{% icon "renumber" %}重新编号</button>
