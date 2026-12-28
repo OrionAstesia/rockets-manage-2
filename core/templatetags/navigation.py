@@ -24,6 +24,10 @@ REFERENCE_TABS = (
     ("parts:body_list", "天体", "bodies"),
 )
 
+PAGE_CAPTIONS = {
+    "core:save_list": "SAVE ARCHIVE",
+    "ops:schedule": "LAUNCH SCHEDULE",
+}
 
 ADD_LABELS = {
     "core:save_list": "新增存档",
@@ -81,5 +85,8 @@ def navigation(context):
         title = next((link["label"] for link in tabs or modules if link["current"]), "主页")
     return {
         "modules": modules, "tabs": tabs, "parents": parents, "title": title,
+        "home_active": page == "core:home",
+        "rocket_detail": page == "fleet:rocket_detail",
+        "caption": PAGE_CAPTIONS.get(page),
         "add_label": ADD_LABELS.get(page),
     }

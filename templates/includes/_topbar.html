@@ -12,7 +12,10 @@
         {% endfor %}
       </div>
     {% endif %}
-    <h1 class="h4 mb-0" id="page-heading" aria-current="page">{{ nav.title }}</h1>
+    <div class="page-title">
+      <h1 class="h4 mb-0{% if nav.rocket_detail %} model-name{% endif %}" id="page-heading" aria-current="page">{{ nav.title }}</h1>
+      {% if nav.caption %}<small class="section-code" lang="en" aria-hidden="true">{{ nav.caption }}</small>{% endif %}
+    </div>
   </nav>
   <button type="button" class="nav-control" id="theme-toggle" hidden>
     <span class="when-dark">{% icon "light" %}<span>切换至浅色</span></span>

@@ -43,7 +43,14 @@
     });
   }
   document.addEventListener("pointerover", showTip);
-  document.addEventListener("focusin", showTip);
+  document.addEventListener("focusin", event => {
+    // Tab 离开菜单后立即让出视线，避免遮住下一个控件。
+    const menu = document.querySelector(".app-menu:popover-open");
+    if (menu && !menu.contains(event.target) && event.target.popoverTargetElement !== menu) {
+      menu.hidePopover();
+    }
+    showTip(event);
+  });
   document.addEventListener("pointerout", hideTip);
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip);

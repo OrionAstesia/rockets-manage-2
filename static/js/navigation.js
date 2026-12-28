@@ -41,7 +41,7 @@
       if (desktop.matches) {
         if (drawer.open) drawer.close();
         if (drawer.contains(sidebar)) drawer.after(sidebar);
-        if (hadFocus) toggle.focus();
+        if (hadFocus || document.activeElement === opener) toggle.focus();
       } else {
         drawer.append(sidebar);
         if (hadFocus) opener.focus();
@@ -60,6 +60,7 @@
       if (event.target === drawer) drawer.close();
     });
     drawer.addEventListener("close", () => {
+      if (drawer.open) return;
       opener.setAttribute("aria-expanded", "false");
       if (!desktop.matches) opener.focus();
     });

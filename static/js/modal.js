@@ -1,5 +1,10 @@
 // 主页按查询参数从服务端加载弹窗，其他列表直接打开页内的 dialog。
 document.addEventListener("DOMContentLoaded", () => {
+  // 页内弹窗和经 GET 加载的存档操作均会进入原生 dialog。
+  for (const trigger of document.querySelectorAll('[data-open-dialog], main a[href^="?action="]')) {
+    trigger.setAttribute("aria-haspopup", "dialog");
+  }
+
   function findOpener(dialog) {
     const button = document.querySelector('[data-open-dialog="' + dialog.id + '"]');
     if (button || dialog.id !== "dlg-task") return button;
@@ -18,13 +23,22 @@ document.addEventListener("DOMContentLoaded", () => {
       if (menu.matches(":popover-open")) menu.hidePopover();
       opener = document.querySelector('[popovertarget="' + menu.id + '"]');
     }
-    dialog.addEventListener("close", () => opener?.focus(), { once: true });
+    dialog.addEventListener("close", () => {
+      (opener || document.getElementById("main-content")).focus();
+      // 关闭服务端打开的任务后，刷新页面也应停留在存档主页。
+      if (dialog.id === "dlg-task") {
+        const url = new URL(location.href);
+        for (const key of ["action", "entity", "pk"]) url.searchParams.delete(key);
+        history.replaceState(history.state, "", url);
+      }
+    }, { once: true });
     dialog.showModal();
+    dialog.querySelector(".app-dialog-body").scrollTop = 0;
     // 定位到错误摘要或首个无效字段，保留 Django 已回填的输入。
     const error = dialog.querySelector('[role="alert"], [aria-invalid="true"]');
     if (error) {
-      error.focus();
-      error.scrollIntoView({ block: "center" });
+      error.focus({ preventScroll: true });
+      error.scrollIntoView({ block: "center", behavior: "instant" });
     }
   }
 

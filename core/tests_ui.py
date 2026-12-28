@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16 UI-8）。
+（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16 UI-8 至 UI-9）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -85,7 +85,7 @@ class NavigationTests(TestCase):
         home = reverse("ops:save_home", args=[self.save.pk])
         engines = reverse("parts:engine_list")
         cases = [
-            ("/", "主页", []),
+            ("/", "主页", ["/"]),
             ("/saves/", "存档", ["/saves/"]),
             ("/schedule/", "发射日程", ["/schedule/"]),
             (home, "探索 &amp; 观测", ["/saves/", home]),
@@ -108,6 +108,21 @@ class NavigationTests(TestCase):
                 self.assertIn('aria-controls="nav-drawer"', html)
                 self.assertIn('aria-label="面包屑"', html)
                 self.assertEqual(re.findall(r'<a [^>]*href="([^"]+)"\s+aria-current=', html), active)
+                sidebar = html.split('<aside class="app-sidebar"', 1)[1].split("</aside>", 1)[0]
+                self.assertEqual(sidebar.count("aria-current="), 1)
+                self.assertIn('sidebar-item active"', sidebar)
+
+    def test_page_captions_leave_the_chinese_heading_and_navigation_labels_intact(self):
+        for url, title, caption in [
+            ("/saves/", "存档", "SAVE ARCHIVE"),
+            ("/schedule/", "发射日程", "LAUNCH SCHEDULE"),
+        ]:
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                self.assertIn(f'aria-current="page">{title}</h1>', html)
+                self.assertIn(f'lang="en" aria-hidden="true">{caption}</small>', html)
+                self.assertIn('aria-hidden="true">MISSION CONTROL</small>', html)
+                self.assertIn('<span class="sidebar-label">收起侧栏</span>', html)
 
     def test_detail_links_use_the_rocket_program(self):
         other = Save.objects.create(name="另一个存档")
@@ -117,6 +132,7 @@ class NavigationTests(TestCase):
         home = reverse("ops:save_home", args=[self.save.pk])
         self.assertNotIn(reverse("ops:save_home", args=[other.pk]), header)
         self.assertIn("曙光 &lt;II&gt;", header)
+        self.assertRegex(header, r'<h1 class="[^"]*model-name"[^>]*>曙光 &lt;II&gt;</h1>')
         self.assertIn("探索 &amp; 观测", header)
         trail = header.split('aria-label="面包屑"', 1)[1].split("</nav>", 1)[0]
         self.assertEqual(re.findall(r'href="([^"]+)"', trail),

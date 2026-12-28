@@ -1,8 +1,10 @@
 {% load icons %}
 <aside class="app-sidebar" id="sidebar">
   <div class="app-brand-row">
-    <a class="app-brand sidebar-item" href="{% url 'core:home' %}">
-      {% icon "brand" %}<span class="sidebar-label">KSP 存档管理器</span>
+    <a class="app-brand sidebar-item{% if nav.home_active %} active{% endif %}" href="{% url 'core:home' %}"
+       {% if nav.home_active %}aria-current="page"{% endif %}>
+      <span class="brand-mark">{% icon "brand" %}</span>
+      <span class="sidebar-label">KSP 存档管理器<small lang="en" aria-hidden="true">MISSION CONTROL</small></span>
     </a>
     <button type="button" class="nav-control" id="drawer-close" aria-label="关闭导航">
       {% icon "close_menu" %}
