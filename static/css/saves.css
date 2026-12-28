@@ -190,6 +190,13 @@
   box-shadow: inset 4px 0 var(--tblr-link-color);
 }
 .save-craft.is-linked .mission-title strong { text-decoration: underline; text-underline-offset: .25em; }
+/* 仅在浏览器定位任务时强调一次。鼠标预览和手动切换继续使用静态色带。 */
+@media (prefers-reduced-motion: no-preference) {
+  .mission:target { animation: mission-locate 800ms ease-out; }
+}
+@keyframes mission-locate {
+  from { box-shadow: inset 6px 0 var(--tblr-link-color), inset 0 0 0 2px var(--tblr-link-color); }
+}
 
 @container saves (width < 46rem) {
   .save-grid { grid-template-columns: minmax(0, 1fr); }

@@ -70,6 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function leave() {
       clearTimeout(timer);
       if (toast.classList.contains("app-toast--leaving")) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        toast.remove();
+        return;
+      }
       toast.classList.add("app-toast--leaving");
       toast.addEventListener("animationend", () => toast.remove(), { once: true });
       setTimeout(() => toast.remove(), 600);

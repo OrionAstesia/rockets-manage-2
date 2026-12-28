@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16 UI-8 至 UI-9）。
+（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -187,15 +187,40 @@ class ModalShellTests(TestCase):
                 ids = re.findall(r'\sid="([^"]+)"', html)
                 self.assertEqual(len(ids), len(set(ids)))
                 references = re.findall(
-                    r'\s(?:aria-labelledby|aria-describedby|aria-controls|for|popovertarget|data-open-dialog)="([^"]+)"',
+                    r'\s(?:aria-labelledby|aria-describedby|aria-controls|for|popovertarget|'
+                    r'commandfor|data-open-dialog)="([^"]+)"',
                     html,
                 )
                 self.assertFalse({key for ref in references for key in ref.split()} - set(ids))
+
+    def test_pages_load_only_local_styles_and_scripts(self):
+        pages = [
+            *self.fab_pages(), reverse("core:home"), reverse("ops:save_home", args=[self.save.pk]),
+            reverse("ops:schedule"), reverse("parts:body_list"),
+        ]
+        for url in pages:
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                assets = re.findall(r'<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+)"', html)
+                self.assertTrue(assets)
+                for asset in assets:
+                    self.assertTrue(asset.startswith(settings.STATIC_URL), asset)
+                    self.assertTrue(finders.find(asset.removeprefix(settings.STATIC_URL)), asset)
+
+    def test_checkbox_and_text_share_one_click_target(self):
+        html = self.client.get(reverse("ops:save_sites", args=[self.save.pk])).content.decode()
+        labels = re.findall(r'<label class="form-check" for="([^"]+)">(.*?)</label>', html, re.S)
+        self.assertEqual(len(labels), 2)  # 新增与编辑
+        for target, content in labels:
+            self.assertIn('type="checkbox"', content)
+            self.assertIn(f'id="{target}"', content)
+            self.assertIn("可用", content)
 
     def test_stage_table_is_the_only_region_named_by_stage_title(self):
         html = self.client.get(reverse("fleet:rocket_detail", args=[self.rocket.pk])).content.decode()
         self.assertEqual(html.count('aria-labelledby="stage-title"'), 1)
         self.assertIn('tabindex="0" role="region" aria-labelledby="stage-title"', html)
+        self.assertEqual(html.count('aria-controls="stage-readout"'), 2)
 
     def test_section_captions_are_decorative(self):
         pages = [

@@ -197,7 +197,8 @@
 
 .stage-readout {
   border-left: 3px solid var(--tblr-link-color);
-  padding: .875rem 1rem;
+  /* 右侧留出悬浮加号的宽度，选中级靠近视口底部时仍能读到累计 Δv。 */
+  padding: .875rem 4.25rem .875rem 1rem;
 }
 .stage-readout h3 { display: flex; align-items: center; gap: .75rem; font-size: 1rem; margin: 0 0 .75rem; }
 .stage-readout h3 span { color: var(--tblr-link-color); }

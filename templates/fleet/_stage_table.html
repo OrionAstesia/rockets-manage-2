@@ -18,7 +18,7 @@
       {% for row in stage_rows reversed %}
         <tr data-stage="{{ row.stage.pk }}">
           <th scope="row">
-            <button type="button" class="stage-select" data-value="number" disabled>第 {{ row.stage_order }} 级</button>
+            <button type="button" class="stage-select" data-value="number" aria-controls="stage-readout" disabled>第 {{ row.stage_order }} 级</button>
             {% if row.stage_order < 1 %}
               <span class="stage-invalid">{% icon "warning" %}旧级序无效，请核对后编辑为正整数。</span>
             {% elif row.order_break %}

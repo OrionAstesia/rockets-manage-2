@@ -404,6 +404,8 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 }
 
 /* 原生 dialog 使用 showModal()，不套用 Tabler 的 .modal 或其相关变量。 */
+/* 关闭时立即移除顶层和遮罩，避免 Tabler 默认的 200 ms 过渡挡住已恢复焦点的入口。 */
+dialog, dialog::backdrop { transition: none; }
 dialog.app-dialog { border: none; padding: 0; background: transparent; max-width: 100vw; }
 dialog.app-dialog[open] { display: block; }
 dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
@@ -487,8 +489,29 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   from { opacity: 1; transform: none; }
   to   { opacity: 0; transform: translateY(-1.5rem); }
 }
+/* 只在打开时播放。关闭、滚动定位及键盘焦点均由原生控件即时处理。 */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-item.active, .app-subnav .nav-link.active {
+    animation: nav-mark 150ms ease-out;
+  }
+  :is(.sidebar-item, .nav-control, .app-subnav .nav-link, .btn, .app-action,
+      .app-menu > :is(a, button), .schedule-list li, .stage-select):not(:focus-visible) {
+    transition: background-color 120ms, border-color 120ms;
+  }
+  details[open] > :not(summary) { animation: detail-in 180ms ease-out; }
+  dialog[open] > :is(.app-dialog-panel, .app-sidebar) { animation: dialog-in 160ms ease-out; }
+}
+@keyframes nav-mark {
+  from { box-shadow: inset 0 0 var(--tblr-link-color); }
+}
+@keyframes detail-in {
+  from { opacity: 0; }
+}
+@keyframes dialog-in {
+  from { opacity: .75; transform: translateY(.25rem); }
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after, *::backdrop {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
@@ -644,7 +667,17 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   --tblr-control-placeholder-color: var(--tblr-secondary-color);
   --tblr-control-border-color: var(--app-input-border);
 }
-.app-field .form-check { margin-bottom: 0; }
+.app-field .form-check {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: var(--app-target);
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.app-field .form-check .form-check-input { margin: 0; flex: none; }
+.app-field .form-check-input:not(:checked) { border-color: var(--app-input-border); }
 .app-field .form-check-input:checked {
   background-color: var(--tblr-primary);
   border-color: var(--tblr-link-color);
@@ -693,8 +726,6 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   .app-actions .app-action { padding-inline: .5rem; }
   .app-actions { gap: .25rem; }
   .app-field :is(.form-control, .form-select) { font-size: 1rem; min-height: 2.75rem; }
-  .app-field .form-check { min-height: 2.75rem; display: flex; align-items: center; }
-  .app-field .form-check-label { flex: 1; padding: .75rem 0 .75rem .5rem; }
 }
 @media (max-width: 575.98px), (max-height: 25rem) {
   .app-dialog-header, .app-dialog-footer { padding: .625rem .875rem; }

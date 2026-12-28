@@ -4,7 +4,7 @@
   <div class="stage-canvas">
     <div class="stage-stack">
       {% for row in stage_rows reversed %}
-        <button type="button" class="stage-node{% if row.order_break %} order-break{% endif %}"
+        <button type="button" class="stage-node{% if row.order_break %} order-break{% endif %}" aria-controls="stage-readout"
                 data-stage="{{ row.stage.pk }}" aria-label="选择第 {{ row.stage_order }} 级{% if row.order_break %}，级序待核查{% elif row.stage_order == 1 %}，起飞级{% endif %}" disabled>
           {% if forloop.first %}
             <svg viewBox="0 0 216 53" aria-hidden="true">
@@ -41,8 +41,8 @@
     </div>
   </div>
 </details>
-<div class="rocket-panel stage-readout" hidden>
-  <h3><span data-output="number"></span><small></small></h3>
+<div class="rocket-panel stage-readout" id="stage-readout" role="group" aria-labelledby="stage-readout-title" hidden>
+  <h3 id="stage-readout-title"><span data-output="number"></span><small></small></h3>
   <dl>
     <div><dt>引擎</dt><dd data-output="engine"></dd></div>
     <div><dt>燃料罐</dt><dd data-output="tank"></dd></div>
