@@ -1,4 +1,4 @@
-// 弹窗关闭时清空存档内容，丢弃尚未返回的预览。
+// 浏览器留存本次选择的文件。确认时重传，只提交签名和用户的决定。
 (() => {
   const dialog = document.getElementById("dlg-ksp");
   const form = dialog.querySelector("form");
@@ -9,40 +9,60 @@
   const again = document.getElementById("ksp-again");
   const submit = form.querySelector('[type="submit"]');
   let request;
+  let saving = false;
 
-  function busy(value) {
-    picker.disabled = value || picker.hidden;
-    submit.disabled = value;
-    submit.textContent = value ? "正在读取…" : "预览航天器";
+  function updateControls() {
+    const count = result.querySelectorAll('[name="selected"]:checked').length;
+    const blocked = result.querySelector('[name="acknowledged"]:not(:checked)');
+    submit.disabled = !!request || (picker.hidden && (!count || !!blocked));
+    if (request) submit.textContent = saving ? "正在同步…" : "正在读取…";
+    else submit.textContent = picker.hidden ? "确认同步 (" + count + ")" : "预览差异";
+    picker.disabled = !!request;
+    result.disabled = again.disabled = saving;
+    for (const button of dialog.querySelectorAll("[data-close-dialog]")) button.disabled = saving;
+  }
+
+  function clearPreview() {
+    result.replaceChildren();
+    result.hidden = again.hidden = true;
+    picker.hidden = false;
   }
 
   function reset() {
     request?.abort();
     request = null;
     form.reset();
-    result.replaceChildren();
+    clearPreview();
     error.replaceChildren();
     error.removeAttribute("role");
-    result.hidden = again.hidden = error.hidden = true;
-    picker.hidden = submit.hidden = false;
-    busy(false);
+    error.hidden = true;
+    updateControls();
   }
 
   function showError(message) {
+    clearPreview();
     error.textContent = message;
     error.setAttribute("role", "alert");
     error.hidden = false;
     error.focus();
   }
 
+  // 确认发出后无法靠中止浏览器请求撤销写入，等服务端返回结果。
+  dialog.addEventListener("cancel", event => {
+    if (saving) event.preventDefault();
+  });
+  dialog.addEventListener("click", event => {
+    if (saving && event.target === dialog) event.stopPropagation();
+  });
   dialog.addEventListener("close", reset);
+  result.addEventListener("change", updateControls);
   again.addEventListener("click", () => {
     reset();
     file.focus();
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (request || picker.hidden) return;
+    if (request || submit.disabled) return;
     if (file.files[0].size > 64 * 1024 * 1024) {
       showError("文件超过 64 MiB，请重新选择较小的存档。");
       return;
@@ -50,33 +70,48 @@
     const body = new FormData(form);
     const controller = new AbortController();
     request = controller;
+    saving = picker.hidden;
     error.hidden = true;
     error.removeAttribute("role");
-    busy(true);
+    updateControls();
     try {
-      const response = await fetch(form.action, {
+      const response = await fetch(saving ? form.dataset.confirm : form.action, {
         method: "POST", body, signal: controller.signal, redirect: "error",
       });
-      const html = await response.text();
-      if (controller.signal.aborted) return;
       if (!response.ok) {
-        showError(response.status === 400 && response.headers.get("Content-Type")?.startsWith("text/plain")
-          ? html : "无法预览，请刷新页面后重试。");
+        const message = response.status === 400 && response.headers.get("Content-Type")?.startsWith("text/plain")
+          ? await response.text() : "请求失败，请刷新页面后重试。";
+        if (!controller.signal.aborted) showError(message);
         return;
       }
-      // 仅插入由 Django 模板转义的预览片段。
+      if (saving) {
+        const { url } = await response.json();
+        // 路径相同时仅修改锚点不会重新请求清单。
+        const target = new URL(url, location.href);
+        if (location.pathname === target.pathname && !location.search) {
+          history.replaceState(history.state, "", target);
+          location.reload();
+        } else {
+          location.assign(target);
+        }
+        return;
+      }
+      const html = await response.text();
+      if (controller.signal.aborted) return;
       result.innerHTML = html;
       result.hidden = again.hidden = false;
-      picker.hidden = submit.hidden = true;
-      file.value = "";
+      picker.hidden = true;
       result.focus({ preventScroll: true });
       dialog.querySelector(".app-dialog-body").scrollTop = 0;
     } catch (err) {
-      if (!controller.signal.aborted) showError("读取失败，请检查连接后重试。");
+      if (!controller.signal.aborted) {
+        showError(saving ? "未收到同步结果，请刷新清单后重新预览。" : "读取失败，请检查连接后重试。");
+      }
     } finally {
       if (request === controller) {
         request = null;
-        busy(false);
+        saving = false;
+        updateControls();
       }
     }
   });

@@ -1,12 +1,15 @@
 """存档主页管理发射日志与航天器，另设火箭、载荷、发射场列表及跨存档日程。"""
 
+import hashlib
 from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError
 from django.db.models import Count, F, Q
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView, TemplateView
@@ -20,7 +23,7 @@ from spaceflight.forms import SiteForm, SpacecraftForm
 from spaceflight.models import Site
 
 from .forms import FlightLogForm, LaunchForm, PlanForm, RescheduleForm
-from .ksp import build_preview
+from .ksp_sync import SyncError, confirm_sync, plan_sync, preview_token
 from .models import FlightLog, FlightState, Save
 
 
@@ -35,19 +38,52 @@ def result_text(flight):
     return f"第 {flight.result_code} 级失效"
 
 
+def _ksp_upload(request):
+    files = request.FILES.getlist("snapshot")
+    if len(request.FILES) != 1 or len(files) != 1:
+        raise SaveFileError("请选择一个 .sfs 存档文件。")
+    snapshot = read_snapshot(files[0])
+    digest = hashlib.sha256()
+    for chunk in files[0].chunks():
+        digest.update(chunk)
+    return snapshot, digest.hexdigest(), request.POST.get("stock_refs") == "on"
+
+
 @never_cache
 @require_POST
 def ksp_preview(request, pk):
     save = get_object_or_404(Save, pk=pk)
-    files = request.FILES.getlist("snapshot")
-    if len(request.FILES) != 1 or len(files) != 1:
-        return HttpResponseBadRequest("请选择一个 .sfs 存档文件。", content_type="text/plain")
     try:
-        snapshot = read_snapshot(files[0])
+        snapshot, digest, stock_refs = _ksp_upload(request)
     except SaveFileError as exc:
         return HttpResponseBadRequest(str(exc), content_type="text/plain")
-    preview = build_preview(snapshot, save, stock_refs=request.POST.get("stock_refs") == "on")
+    preview = plan_sync(snapshot, save, stock_refs)
+    preview["token"] = preview_token(preview, digest)
     return render(request, "ops/_ksp_preview.html", preview)
+
+
+@never_cache
+@require_POST
+def ksp_confirm(request, pk):
+    try:
+        snapshot, digest, stock_refs = _ksp_upload(request)
+        counts = confirm_sync(
+            snapshot, pk, stock_refs, digest, request.POST.get("token", ""),
+            request.POST.getlist("selected"), request.POST.get("acknowledged") == "on",
+        )
+    except (SaveFileError, SyncError) as exc:
+        return HttpResponseBadRequest(str(exc), content_type="text/plain")
+    except ValidationError as exc:
+        return HttpResponseBadRequest(
+            "校验失败，整批未写入。" + " ".join(exc.messages), content_type="text/plain",
+        )
+    except DatabaseError:
+        return HttpResponseBadRequest("数据库忙或发生冲突，整批未写入，请重新预览。", content_type="text/plain")
+    messages.success(
+        request, f"同步完成，新增 {counts['add']}，更新 {counts['update']}，"
+        f"绑定 {counts['bind']}，跳过 {counts['skipped']}（含忽略项）。",
+    )
+    return JsonResponse({"url": reverse("ops:save_home", args=[pk]) + "#spacecraft"})
 
 
 class SaveRocketsView(SaveScopedCrudView):

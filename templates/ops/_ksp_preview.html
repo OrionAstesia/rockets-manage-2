@@ -1,4 +1,5 @@
 {% load icons %}
+<input type="hidden" name="token" value="{{ token }}">
 <div class="ksp-comparison">
   <div>
     <span>游戏存档 · {{ mode|default:"模式未知" }}</span>
@@ -8,35 +9,43 @@
   <div>
     <span>目标存档 · {{ save.get_game_mode_display }}</span>
     <strong>{{ save.name }}</strong>
-    <span>只读预览 · {% if stock_refs %}允许原版编号回退{% else %}仅按天体标识识别{% endif %}</span>
+    <span>{% if save.ksp_synced_at %}上次同步 {{ save.ksp_synced_at|date:"Y-m-d H:i" }} · UT {{ save.ksp_last_ut|default_if_none:"未知" }}{% else %}尚未同步{% endif %}</span>
   </div>
 </div>
+{% if stock_refs %}<p class="form-hint">缺少天体标识时使用原版编号（REF）。</p>{% endif %}
 {% for message in warnings %}
   <p class="ksp-warning">{% icon "warning" %}{{ message }}</p>
 {% endfor %}
+{% if warnings and options %}
+  <label class="ksp-choice" for="ksp-ack">
+    <input type="checkbox" class="form-check-input" name="acknowledged" id="ksp-ack">
+    已核对目标和快照时间，允许所选记录覆盖项目数据
+  </label>
+{% endif %}
 <dl class="ksp-counts">
   <div><dt>总数</dt><dd>{{ total }}</dd></div>
-  <div><dt>候选</dt><dd>{{ candidates|length }}</dd></div>
-  <div><dt>忽略</dt><dd>{{ ignored_count }}</dd></div>
-  <div><dt>待处理</dt><dd>{{ pending|length }}</dd></div>
+  <div><dt>新增</dt><dd>{{ add|length }}</dd></div>
+  <div><dt>更新</dt><dd>{{ update|length }}</dd></div>
+  <div><dt>可绑定</dt><dd>{{ bind|length }}</dd></div>
   <div><dt>乘员</dt><dd>{{ crew }}</dd></div>
 </dl>
-{% if not total %}<p>该存档没有直属航天器。</p>{% endif %}
-{% if pending %}
-  <details class="ksp-group" open>
-    <summary>待处理 · {{ pending|length }}</summary>
-    {% include "ops/_ksp_rows.html" with rows=pending warning=True only %}
-  </details>
-{% endif %}
-{% if candidates %}
-  <details class="ksp-group" open>
-    <summary>候选航天器 · {{ candidates|length }}</summary>
-    {% include "ops/_ksp_rows.html" with rows=candidates only %}
-  </details>
-{% endif %}
-{% for kind, rows in ignored.items %}
+<p class="text-secondary">无变化 {{ unchanged|length }} · 冲突 {{ conflict|length }} · 待处理 {{ pending|length }} · 忽略 {{ ignored_count }}</p>
+{% if not total %}<p>该存档没有直属航天器。</p>
+{% elif not options %}<p>没有可写入的变更。</p>
+{% else %}<p>仅同步勾选项。保留在役状态、备注、来源发射和手工周期。</p>{% endif %}
+{% include "ops/_ksp_group.html" with title="更新" rows=update only %}
+{% include "ops/_ksp_group.html" with title="可绑定" rows=bind binding=True only %}
+{% include "ops/_ksp_group.html" with title="新增" rows=add only %}
+{% include "ops/_ksp_group.html" with title="冲突" rows=conflict warning=True only %}
+{% include "ops/_ksp_group.html" with title="待处理" rows=pending warning=True only %}
+{% if missing %}
   <details class="ksp-group">
-    <summary>忽略 · {{ kind }} · {{ rows|length }}</summary>
-    {% include "ops/_ksp_rows.html" with rows=rows only %}
+    <summary>本次未出现 · {{ missing|length }}</summary>
+    <p>保留原记录和在役状态。可在主页核查对接、分离或回收情况。</p>
+    <ul>{% for craft in missing %}<li>{{ craft.name }}</li>{% endfor %}</ul>
   </details>
+{% endif %}
+{% include "ops/_ksp_group.html" with title="无变化" rows=unchanged collapsed=True only %}
+{% for kind, rows in ignored.items %}
+  {% include "ops/_ksp_group.html" with title=kind rows=rows ignored=True collapsed=True only %}
 {% endfor %}

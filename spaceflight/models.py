@@ -73,6 +73,7 @@ class Spacecraft(models.Model):
         "ops.Save", verbose_name="所属存档",
         on_delete=models.CASCADE, related_name="spacecraft",
     )
+    ksp_pid = models.CharField("KSP 航天器标识", max_length=32, null=True, blank=True, editable=False)
     craft_type = models.CharField(
         "航天器类型", max_length=14, choices=CraftType,
         default=CraftType.OTHER, db_index=True,
@@ -104,6 +105,9 @@ class Spacecraft(models.Model):
         verbose_name = "在轨航天器"
         verbose_name_plural = "在轨航天器"
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["program", "ksp_pid"], name="unique_ksp_pid_per_save"),
+        ]
 
     def __str__(self):
         return self.name

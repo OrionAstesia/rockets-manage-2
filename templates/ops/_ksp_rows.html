@@ -1,15 +1,31 @@
 {% for row in rows %}
-  <details class="ksp-row">
-    <summary>
+  <div class="ksp-row">
+    {% if row.selection %}
+      <label class="ksp-choice" for="ksp-{{ row.raw.pid }}">
+        <input type="checkbox" class="form-check-input" name="selected" id="ksp-{{ row.raw.pid }}"
+               value="{{ row.selection }}"{% if not binding %} checked{% endif %}>
+        <strong>{% if binding %}绑定「{{ row.craft.name }}」{% else %}{{ row.craft.name }}{% endif %}</strong>
+      </label>
+    {% else %}
       <strong>{{ row.raw.fields.name|default:"（名称缺失）" }}</strong>
-      <span>{{ row.kind|default:"类型未知" }} · {{ row.body|default:"天体未知" }} · {{ row.state|default:"状态未知" }} · {{ row.raw.crew_count }} 人</span>
-      <span{% if warning %} class="ksp-warning"{% endif %}>{{ row.reasons|join:" " }}</span>
-    </summary>
-    <div class="ksp-raw">
-      <div>pid {{ row.raw.fields.pid|default:"—" }} · type {{ row.raw.fields.type|default:"—" }} · sit {{ row.raw.fields.sit|default:"—" }}</div>
-      <div>IDENT {{ row.raw.orbit.IDENT|default:"—" }} · REF {{ row.raw.orbit.REF|default:"—" }}</div>
-      <div>原始轨道 · SMA {{ row.raw.orbit.SMA|default:"—" }} m · ECC {{ row.raw.orbit.ECC|default:"—" }} · INC {{ row.raw.orbit.INC|default:"—" }}°</div>
-      <div>估算周期 · {{ row.period }}</div>
-    </div>
-  </details>
+    {% endif %}
+    <div class="text-secondary">{{ row.kind|default:"类型未知" }} · {{ row.body|default:"天体未知" }} · {{ row.state|default:"状态未知" }} · {{ row.raw.crew_count }} 人</div>
+    {% if row.changes %}
+      <dl class="ksp-changes">
+        {% for label, before, after in row.changes %}
+          <dt>{{ label }}</dt><dd><del>{{ before }}</del> → <strong>{{ after }}</strong></dd>
+        {% endfor %}
+      </dl>
+    {% endif %}
+    {% if row.reasons %}<div class="{% if warning %}ksp-warning{% else %}text-secondary{% endif %}">{{ row.reasons|join:" " }}</div>{% endif %}
+    <details>
+      <summary>标识与轨道<span class="visually-hidden"> · {{ row.raw.fields.name }}</span></summary>
+      <div class="ksp-raw">
+        <div>pid {{ row.raw.fields.pid|default:"—" }} · type {{ row.raw.fields.type|default:"—" }} · sit {{ row.raw.fields.sit|default:"—" }}</div>
+        <div>IDENT {{ row.raw.orbit.IDENT|default:"—" }} · REF {{ row.raw.orbit.REF|default:"—" }}</div>
+        <div>原始轨道 · SMA {{ row.raw.orbit.SMA|default:"—" }} m · ECC {{ row.raw.orbit.ECC|default:"—" }} · INC {{ row.raw.orbit.INC|default:"—" }}°</div>
+        <div>估算周期 · {{ row.period }}</div>
+      </div>
+    </details>
+  </div>
 {% endfor %}

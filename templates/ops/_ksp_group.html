@@ -1,0 +1,6 @@
+{% if rows %}
+  <details class="ksp-group"{% if not collapsed %} open{% endif %}>
+    <summary>{% if ignored %}忽略 · {% endif %}{{ title }} · {{ rows|length }}</summary>
+    {% include "ops/_ksp_rows.html" %}
+  </details>
+{% endif %}

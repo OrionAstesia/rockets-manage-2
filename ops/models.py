@@ -31,6 +31,8 @@ class Save(models.Model):
     game_mode = models.CharField(
         "存档模式", max_length=10, choices=GameMode, default=GameMode.CAREER
     )
+    ksp_last_ut = models.FloatField("上次同步 UT", null=True, blank=True, editable=False)
+    ksp_synced_at = models.DateTimeField("上次同步时间", null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "玩家存档"

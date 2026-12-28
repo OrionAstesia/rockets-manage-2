@@ -50,6 +50,9 @@ class PreviewRow:
     reasons: list[str] = field(default_factory=list)
     craft: Spacecraft | None = None
     period: str = "—"
+    target: Spacecraft | None = None
+    changes: list[tuple] = field(default_factory=list)
+    selection: str = ""
 
 
 def _body(orbit, bodies, stock_refs, reasons):
@@ -143,9 +146,7 @@ def _classify(raw, save, bodies, stock_refs, pids):
         row.reasons.append("轨道参数超出周期计算范围。")
         return row
     row.craft = craft
-    if state == Situation.ORBITING:
-        row.reasons.append("轨道校验通过。")
-    else:
+    if state != Situation.ORBITING:
         row.reasons.append("非环绕状态，同步时将清空半长轴、离心率和倾角。")
     return row
 
@@ -161,7 +162,7 @@ def build_preview(snapshot, save, *, stock_refs=False):
         warnings.append("游戏模式与目标存档不符或无法识别。")
 
     bodies = Body.objects.in_bulk(field_name="name")
-    pids = Counter(v.pid for v in snapshot.vessels if v.fields.get("type") not in IGNORED)
+    pids = Counter(v.pid for v in snapshot.vessels)
     candidates, pending, ignored = [], [], {}
     for raw in snapshot.vessels:
         row = _classify(raw, save, bodies, stock_refs, pids)
