@@ -1,0 +1,42 @@
+{% load icons %}
+<div class="ksp-comparison">
+  <div>
+    <span>游戏存档 · {{ mode|default:"模式未知" }}</span>
+    <strong>{{ header.Title|default:"标题缺失" }}</strong>
+    <span>KSP {{ header.version|default:"—" }} · UT {{ header.UT|default:"—" }}</span>
+  </div>
+  <div>
+    <span>目标存档 · {{ save.get_game_mode_display }}</span>
+    <strong>{{ save.name }}</strong>
+    <span>只读预览 · {% if stock_refs %}允许原版编号回退{% else %}仅按天体标识识别{% endif %}</span>
+  </div>
+</div>
+{% for message in warnings %}
+  <p class="ksp-warning">{% icon "warning" %}{{ message }}</p>
+{% endfor %}
+<dl class="ksp-counts">
+  <div><dt>总数</dt><dd>{{ total }}</dd></div>
+  <div><dt>候选</dt><dd>{{ candidates|length }}</dd></div>
+  <div><dt>忽略</dt><dd>{{ ignored_count }}</dd></div>
+  <div><dt>待处理</dt><dd>{{ pending|length }}</dd></div>
+  <div><dt>乘员</dt><dd>{{ crew }}</dd></div>
+</dl>
+{% if not total %}<p>该存档没有直属航天器。</p>{% endif %}
+{% if pending %}
+  <details class="ksp-group" open>
+    <summary>待处理 · {{ pending|length }}</summary>
+    {% include "ops/_ksp_rows.html" with rows=pending warning=True only %}
+  </details>
+{% endif %}
+{% if candidates %}
+  <details class="ksp-group" open>
+    <summary>候选航天器 · {{ candidates|length }}</summary>
+    {% include "ops/_ksp_rows.html" with rows=candidates only %}
+  </details>
+{% endif %}
+{% for kind, rows in ignored.items %}
+  <details class="ksp-group">
+    <summary>忽略 · {{ kind }} · {{ rows|length }}</summary>
+    {% include "ops/_ksp_rows.html" with rows=rows only %}
+  </details>
+{% endfor %}

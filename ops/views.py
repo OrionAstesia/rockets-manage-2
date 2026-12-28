@@ -5,18 +5,22 @@ from datetime import date
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, F, Q
-from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.http import Http404, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django.views.generic import ListView, TemplateView
 
 from core.views import SaveScopedCrudView
 from fleet.forms import PayloadForm, RocketForm
 from fleet.models import Payload, Rocket
-from services.orbital import orbital_period
+from services.ksp import SaveFileError, read_snapshot
+from services.orbital import period_text
 from spaceflight.forms import SiteForm, SpacecraftForm
 from spaceflight.models import Site
 
 from .forms import FlightLogForm, LaunchForm, PlanForm, RescheduleForm
+from .ksp import build_preview
 from .models import FlightLog, FlightState, Save
 
 
@@ -31,16 +35,19 @@ def result_text(flight):
     return f"第 {flight.result_code} 级失效"
 
 
-def period_text(spacecraft):
-    """轨道周期**实时算**、不落库（文档 10 第 4.2 节）；算不出来时显示「—」。"""
-    seconds, days = orbital_period(
-        spacecraft.sma,
-        spacecraft.eccentricity,
-        spacecraft.body.mu if spacecraft.body_id else None,
-    )
-    if seconds is None:
-        return "—"
-    return f"{seconds:,.1f} s · {days:.4f} Kerbin 天"
+@never_cache
+@require_POST
+def ksp_preview(request, pk):
+    save = get_object_or_404(Save, pk=pk)
+    files = request.FILES.getlist("snapshot")
+    if len(request.FILES) != 1 or len(files) != 1:
+        return HttpResponseBadRequest("请选择一个 .sfs 存档文件。", content_type="text/plain")
+    try:
+        snapshot = read_snapshot(files[0])
+    except SaveFileError as exc:
+        return HttpResponseBadRequest(str(exc), content_type="text/plain")
+    preview = build_preview(snapshot, save, stock_refs=request.POST.get("stock_refs") == "on")
+    return render(request, "ops/_ksp_preview.html", preview)
 
 
 class SaveRocketsView(SaveScopedCrudView):

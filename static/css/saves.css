@@ -220,11 +220,49 @@
   }
 }
 @container (width < 26rem) {
+  #spacecraft-title .section-code { display: none; }
   .save-totals .icon { display: none; }
   .save-craft { grid-template-columns: auto minmax(0, 1fr); }
   .save-craft .app-actions { grid-area: auto / 1 / auto / -1; }
   .craft-details dl { column-gap: .5rem; }
   .mission, .save-recent, .save-craft { padding: .875rem; }
+}
+
+/* KSP 快照复用表单弹窗，展开结果后为逐条核对留出空间。 */
+#dlg-ksp .app-dialog-panel:has(#ksp-result:not([hidden])) { width: min(54rem, 92vw); }
+#dlg-ksp [hidden] { display: none; }
+#ksp-error { margin-top: 1rem; color: var(--tblr-danger-text); }
+.ksp-comparison, .ksp-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  color: var(--tblr-secondary-color);
+}
+.ksp-comparison strong { display: block; color: var(--tblr-body-color); font-size: 1rem; }
+.ksp-warning { margin: .5rem 0 0; color: var(--tblr-warning-text); }
+.ksp-counts {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  text-align: center;
+  margin: 1rem 0;
+  padding: .625rem 0;
+  background: var(--sidebar);
+  border-block: 1px solid var(--tblr-border-color);
+}
+.ksp-counts dt { font-size: .8125rem; font-weight: 400; }
+.ksp-counts dd { margin: 0; font: 600 1.125rem var(--tblr-font-monospace); color: var(--tblr-body-color); }
+.ksp-group summary { cursor: pointer; padding: .75rem .25rem; border-top: 1px solid var(--tblr-border-color); }
+.ksp-group > summary { font-weight: 600; color: var(--tblr-link-color); }
+.ksp-group summary:focus-visible { outline: 2px solid var(--tblr-link-color); outline-offset: -2px; }
+.ksp-row { margin-left: 1rem; }
+.ksp-row summary span { margin-left: .75rem; }
+.ksp-row summary span:last-child { display: block; margin: .25rem 0 0 1rem; }
+.ksp-row summary span:not(.ksp-warning) { color: var(--tblr-secondary-color); }
+.ksp-raw { background: var(--sidebar); font: .8125rem/1.7 var(--tblr-font-monospace); padding: .75rem; }
+@media (max-width: 575.98px) {
+  .ksp-comparison { grid-template-columns: 1fr; }
+  .ksp-row { margin-left: 0; }
+  .ksp-row summary span { display: block; margin-left: 1rem; }
 }
 @container (width < 22rem) {
   .save-craft .save-symbol { grid-row: 1; }

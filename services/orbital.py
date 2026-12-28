@@ -24,6 +24,18 @@ def orbital_period(sma, eccentricity, mu):
     return seconds, seconds / KERBIN_DAY
 
 
+def period_text(spacecraft):
+    """主页和存档预览共用实时计算结果，不写入周期快照。"""
+    seconds, days = orbital_period(
+        spacecraft.sma,
+        spacecraft.eccentricity,
+        spacecraft.body.mu if spacecraft.body_id else None,
+    )
+    if seconds is None:
+        return "—"
+    return f"{seconds:,.1f} s · {days:.4f} Kerbin 天"
+
+
 def apsis(sma, eccentricity):
     """(近拱点半径, 远拱点半径)，米。sma 为空返回 (None, None)。"""
     if sma is None:

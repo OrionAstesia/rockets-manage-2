@@ -1,0 +1,15 @@
+{% for row in rows %}
+  <details class="ksp-row">
+    <summary>
+      <strong>{{ row.raw.fields.name|default:"（名称缺失）" }}</strong>
+      <span>{{ row.kind|default:"类型未知" }} · {{ row.body|default:"天体未知" }} · {{ row.state|default:"状态未知" }} · {{ row.raw.crew_count }} 人</span>
+      <span{% if warning %} class="ksp-warning"{% endif %}>{{ row.reasons|join:" " }}</span>
+    </summary>
+    <div class="ksp-raw">
+      <div>pid {{ row.raw.fields.pid|default:"—" }} · type {{ row.raw.fields.type|default:"—" }} · sit {{ row.raw.fields.sit|default:"—" }}</div>
+      <div>IDENT {{ row.raw.orbit.IDENT|default:"—" }} · REF {{ row.raw.orbit.REF|default:"—" }}</div>
+      <div>原始轨道 · SMA {{ row.raw.orbit.SMA|default:"—" }} m · ECC {{ row.raw.orbit.ECC|default:"—" }} · INC {{ row.raw.orbit.INC|default:"—" }}°</div>
+      <div>估算周期 · {{ row.period }}</div>
+    </div>
+  </details>
+{% endfor %}

@@ -34,6 +34,14 @@
 - 执行时填写实际日期和结果。成功后可登记航天器，失败后可复制配置重新计划，原记录保留。
 - 点击「日志」可补录历史任务，点击「＋ 航天器」可独立登记。两列的每条记录都支持编辑和删除。从「更多」中删除发射日志会清空关联航天器的来源，航天器仍保留。
 
+## 预览 KSP 游戏存档
+
+1. 在目标存档主页的「航天器」旁点「导入 KSP」。选择游戏目录下的 `saves/<存档名>/persistent.sfs`，也可选择单个快存或备份。文件最大 64 MiB。
+2. 点「预览航天器」，核对游戏标题、模式、版本、UT 和目标存档。展开候选、待处理或忽略记录可查看处理原因、标识和轨道参数。
+3. 旧快存缺少天体标识时，确认游戏使用原版天体编号后，点「重新选择」并勾选「使用原版天体编号（REF）」再预览。
+
+当前 [Spec 17 KSP-1](docs/spec/17-KSP存档导入与数据同步.md#ksp-1-实施记录) 仅支持只读预览。文件由 Django 临时读取，不保存原始存档，不修改游戏和项目数据。差异比对与写入将在 KSP-2 实施。
+
 ## 火箭设计
 
 在存档的「火箭」列表点击型号名称，进入 [火箭详情页](docs/spec/14-三阶段改造计划.md#火箭详情页操作)。
@@ -81,6 +89,8 @@ fleet/                   火箭、级、载荷与性能模拟，design.py 负责
 spaceflight/             Site / Spacecraft 模型与表单（没有自己的 URL，页面在 ops 里）
 ops/                     Save / FlightLog + 存档主页、三个独立列表和发射日程
 services/orbital.py      周期 / 拱点 / 高度 / 逐级 Δv / 起飞推重比
+services/ksp.py          按行读取 KSP 存档的档头、航天器、轨道和乘员数
+ops/ksp.py               航天器分类、天体匹配与只读预览校验
 core/templatetags/icons.py   业务名称、航天器与载荷类型到本地 SVG 的映射
 core/templatetags/navigation.py   当前模块、二级入口、面包屑和页面标题
 static/vendor/           Tabler 样式、通用图标、Inter 和 JetBrains Mono 字体及许可
@@ -93,6 +103,7 @@ static/js/theme.js       首屏主题选择与本地偏好
 static/js/navigation.js  桌面侧栏折叠、窄屏抽屉和键盘焦点
 static/js/actions.js     图标提示与「更多」菜单定位
 static/js/performance.js 模拟参数改变时提示重新计算
+static/js/ksp.js         选取存档、加载只读预览、重选与取消
 static/js/modal.js       开关弹窗、点遮罩关闭、失败后自动重开、提示条到时滑出
 templates/
   base.html              共用侧栏、顶部栏、二级导航、提示条和右下角悬浮「+」按钮
@@ -120,6 +131,7 @@ docs/spec/13-新增入口悬浮按钮.md    右下角悬浮「+」按钮（权�
 docs/spec/14-三阶段改造计划.md    三阶段任务清单、进度与验收标准
 docs/spec/15-UI设计与视觉重构.md  Tabler UI 设计方案、图标与逐页验收计划
 docs/spec/16-工业航天控制中心视觉深化.md  青色主题与工程视图的设计及实施记录
+docs/spec/17-KSP存档导入与数据同步.md  航天器预览、字段映射及后续同步方案
 README.md  requirements.txt  .gitignore
 ```
 
@@ -169,7 +181,7 @@ python manage.py runserver 127.0.0.1:8000
 |---|---|---|
 | 主页（暂空） | `/` | 点击主导航顶部的应用名或面包屑中的「主页」进入 |
 | 存档列表 | `/saves/` | 全部存档 + 全局统计 + 近期发射；存档的增删改弹窗 |
-| 存档主页 | `/saves/<pk>/` 或 `/saves/<存档名>/` | 发射日志和航天器增删改、发射任务操作 |
+| 存档主页 | `/saves/<pk>/` 或 `/saves/<存档名>/` | 发射日志和航天器增删改、发射任务操作、KSP 存档只读预览 |
 | 存档内列表 | `/saves/<pk>/{rockets,payloads,sites}/` | 火箭、载荷、发射场各一页 |
 | 火箭详情 | `/rockets/<pk>/` | 载荷模拟、起飞推重比、级结构编辑、复制火箭、创建发射计划 |
 | 参考数据 | `/reference/{engines,fueltanks,instruments,bodies}/` | 三类部件弹窗增删改；天体只读（无悬浮按钮） |

@@ -42,7 +42,10 @@
     <section id="spacecraft" tabindex="-1" aria-labelledby="spacecraft-title">
       <header class="save-heading">
         <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ spacecraft|length }}</span><small class="section-code" aria-hidden="true">SPACECRAFT</small></h2>
-        <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft" aria-label="新增航天器">{% icon "add" %}航天器</a>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-ksp">{% icon "saves" %}导入 KSP</button>
+          <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft" aria-label="新增航天器">{% icon "add" %}航天器</a>
+        </div>
       </header>
       <div class="save-panel">
         {% for craft in spacecraft %}
@@ -85,6 +88,8 @@
   </div>
 </div>
 <script defer src="{% static 'js/missions.js' %}"></script>
+{% include "ops/_ksp_dialog.html" %}
+<script defer src="{% static 'js/ksp.js' %}"></script>
 
 {% if dialog_action %}
   {% include "includes/_dialog.html" with dialog_id="dlg-task" title=dialog_title action=dialog_action pk=target.pk is_open=True %}

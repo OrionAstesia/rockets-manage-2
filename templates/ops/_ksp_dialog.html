@@ -1,0 +1,30 @@
+{% load icons %}
+<dialog class="app-dialog" id="dlg-ksp" aria-labelledby="ksp-title">
+  <form method="post" action="{% url 'ops:ksp_preview' save.pk %}" enctype="multipart/form-data" class="app-dialog-panel">
+    {% csrf_token %}
+    <div class="app-dialog-header">
+      <h2 class="app-dialog-title" id="ksp-title" tabindex="-1" autofocus>导入 KSP · 只读预览</h2>
+      <button type="button" class="app-action" data-close-dialog aria-label="关闭预览">{% icon "close" %}</button>
+    </div>
+    <div class="app-dialog-body">
+      <fieldset id="ksp-picker">
+        <p>目标存档 <strong>{{ save.name }}</strong> · {{ save.get_game_mode_display }}</p>
+        <label class="form-label" for="ksp-file">选择游戏存档（.sfs）</label>
+        <input class="form-control" type="file" id="ksp-file" name="snapshot" accept=".sfs" required aria-describedby="ksp-hint">
+        <p class="form-hint" id="ksp-hint">选择 persistent.sfs、快存或备份，最大 64 MiB。仅临时读取，不会修改游戏或项目数据。</p>
+        <label class="form-check mt-3 mb-0" for="ksp-refs">
+          <input type="checkbox" class="form-check-input" name="stock_refs" id="ksp-refs" aria-describedby="ksp-refs-hint">
+          <span class="form-check-label">使用原版天体编号（REF）</span>
+          <span class="form-hint" id="ksp-refs-hint">仅在旧存档缺少天体标识且确认使用原版编号时勾选。</span>
+        </label>
+      </fieldset>
+      <div id="ksp-error" tabindex="-1" hidden></div>
+      <div id="ksp-result" tabindex="-1" hidden></div>
+    </div>
+    <div class="app-dialog-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close-dialog>关闭</button>
+      <button type="submit" class="btn btn-primary" aria-live="polite">预览航天器</button>
+      <button type="button" id="ksp-again" class="btn btn-outline-secondary" hidden>{% icon "retry" %}重新选择</button>
+    </div>
+  </form>
+</dialog>
