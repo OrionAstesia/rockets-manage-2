@@ -14,7 +14,7 @@
     {% for link in nav.modules %}
       <a class="sidebar-item{% if link.active %} active{% endif %}" href="{{ link.url }}"
          {% if link.active %}aria-current="{% if link.current %}page{% else %}location{% endif %}"{% endif %}>
-        {% icon link.icon %}<span class="sidebar-label">{{ link.label }}</span>
+        {% icon link.icon %}<span class="sidebar-label">{{ link.label }}<small lang="en" aria-hidden="true">{{ link.caption }}</small></span>
       </a>
     {% endfor %}
   </nav>

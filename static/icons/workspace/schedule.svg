@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="none" stroke="black">
+  <!-- 日期标尺、任务窗口和转移轨迹 -->
+  <g opacity=".5">
+    <path d="M35 16h147M35 39h147M35 62h147M35 85h147M35 108h147M47 7v105m32-105v105m32-105v105m32-105v105m32-105v105" stroke-dasharray="3 3"/>
+    <path d="M23 94C94 94 68 7 176 7M15 100c67 0 78-69 171-69"/>
+  </g>
+  <path d="M39 16h144M47 10v12m8-6v4m8-4v4m8-4v4m8-10v12m8-6v4m8-4v4m8-4v4m8-10v12m8-6v4m8-4v4m8-4v4m8-10v12m8-6v4m8-4v4m8-4v4m8-10v12"/>
+  <path d="M40 108h147m-17-5 5 5-5 5M37 39h17m26 0h90M44 62h49m43 0h42M56 85h61m40 0h22" opacity=".7"/>
+  <g stroke-width="1.6">
+    <path d="M55 34h27v10H55zm49 23h31v10h-31zm25 23h31v10h-31zM82 39h7v23h8m38 0h8v12"/>
+    <circle cx="89" cy="62" r="3" fill="black"/>
+    <path d="M112 16v91" stroke-dasharray="3 3"/>
+    <path d="M108 23h8l-4 6z" fill="black"/>
+    <circle cx="143" cy="85" r="12"/>
+    <circle cx="143" cy="85" r="2" fill="black"/>
+  </g>
+  <path d="M57 43l8-8m-3 8 8-8m-3 8 8-8m-3 8 8-8m26 31 8-8m-3 8 8-8m-3 8 8-8M38 79h10m-5-5v10M161 46h9m-4-4v8"/>
+</svg>

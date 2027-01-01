@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="none" stroke="black" stroke-linejoin="round">
+  <!-- 喷管纵剖图与安装尺寸 -->
+  <g opacity=".5">
+    <path d="M12 56h179M115 2v115M49 93h133M62 20h118" stroke-dasharray="8 3 1 3"/>
+    <path d="M74 92H45m29 7H45m5-7V22h36m-39 3 3-3 3 3m-6 64 3 3 3-3m12 10v15m100-15v15M65 109h100m-95-3-5 3 5 3m90-6 5 3-5 3"/>
+    <circle cx="115" cy="56" r="49"/>
+  </g>
+  <g stroke-width="1.7">
+    <path d="M86 8h58v5H86zM98 13v13h34V13m-42 14h50v5H90z"/>
+    <path d="M94 32v7c0 7 12 9 12 16 0 9-24 23-39 40h96c-15-17-39-31-39-40 0-7 12-9 12-16v-7M64 95h102v4H64z"/>
+    <path d="M94 38H81a8 8 0 1 1 0-16h10V13m45 24h12q9 0 9-9v-8q0-9-9-9h-4"/>
+  </g>
+  <path d="M101 17h28m-28 5h28m-27-8v11m26-11v11M98 33v5c0 6 12 10 12 17q0 10-36 39m43-5h38m-38-5h33m-33-5h28m-28-5h22m-22-5h17m-17-5h12m-12-5h9M88 34h-6a4 4 0 1 1 0-8h6z"/>
+  <path d="M94 36h42M91 40h48l3 5h-9M99 48h31M103 52h24M92 66h8m-15 6h9m-17 6h9m-14 6h8M82 39v18l-9 9v17m3-44v14l-8 9v21M147 38v23l10 13v12m-6-48v21l11 14v16"/>
+  <path d="M101 43h7m-7 18h6m-11 6h7m-12 5h7m-13 5h8m-14 5h8m-14 5h8m-13 5h7" opacity=".7"/>
+</svg>

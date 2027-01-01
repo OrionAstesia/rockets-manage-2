@@ -1,5 +1,5 @@
 <section>
-  <header class="save-heading"><h2>{{ title }}</h2></header>
+  <header class="save-heading"><h2>{{ title }}<small class="section-code" lang="en" aria-hidden="true">{{ caption }}</small></h2></header>
   <ul class="save-panel list-unstyled mb-0">
     {% for flight in entries %}
       <li class="save-recent">
@@ -9,8 +9,8 @@
             <a href="{% url 'ops:save_home' save.pk %}{{ flight.page_query }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
           </div>
           <div class="mission-dates">
-            {% if flight.executed %}实际 {{ flight.actual_date|date:"Y-m-d" }}
-            {% elif flight.planned_date %}计划 {{ flight.planned_date|date:"Y-m-d" }}
+            {% if flight.executed %}实际 <time datetime="{{ flight.actual_date|date:'Y-m-d' }}">{{ flight.actual_date|date:"Y-m-d" }}</time>
+            {% elif flight.planned_date %}计划 <time datetime="{{ flight.planned_date|date:'Y-m-d' }}">{{ flight.planned_date|date:"Y-m-d" }}</time>
             {% else %}日期未定{% endif %}
           </div>
         </div>

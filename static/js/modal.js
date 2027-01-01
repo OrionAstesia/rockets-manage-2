@@ -54,6 +54,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const dialog = event.target.closest("dialog.app-dialog");
+    // 表单内跳转只移动焦点，保留当前任务的 URL 锚点。
+    const link = event.target.closest(".error-summary a");
+    if (dialog && link) {
+      const control = document.getElementById(link.hash.slice(1));
+      if (control && dialog.contains(control)) {
+        event.preventDefault();
+        control.focus();
+      }
+    }
     if (dialog && (event.target === dialog || event.target.closest("[data-close-dialog]"))) {
       event.preventDefault();
       dialog.close();

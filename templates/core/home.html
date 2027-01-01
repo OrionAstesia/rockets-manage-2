@@ -5,10 +5,15 @@
 {% block fab %}{% endblock %}
 {% block content %}
 <div class="save-view">
-  <header class="save-heading workspace-heading">
+  <header class="save-heading workspace-heading{% if not save %} workspace-welcome{% endif %}">
     <div>
-      <div class="save-meta">当前存档{% if save %} · {{ save.get_game_mode_display }}{% endif %}</div>
-      <h2>{% if save %}<a href="{% url 'ops:save_home' save.pk %}">{{ save.name }}</a>{% else %}选择存档，开始管理任务{% endif %}</h2>
+      {% if save %}
+        <div class="save-meta">当前存档 <span class="save-mode">{{ save.get_game_mode_display }}</span></div>
+        <h2><a href="{% url 'ops:save_home' save.pk %}">{{ save.name }}{% icon "save_home" %}</a></h2>
+      {% else %}
+        <h2>{% if choices %}选择存档，开始管理任务{% else %}新建存档，开始管理任务{% endif %}</h2>
+        <p>选择存档后，可在这里查看近期计划、最近发射和成功率。</p>
+      {% endif %}
     </div>
     {% if choices %}
       <form class="workspace-switch" method="post">
@@ -17,7 +22,7 @@
         <select class="form-select" id="workspace-save" name="save_id">
           {% for item in choices %}<option value="{{ item.pk }}"{% if item == save %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
         </select>
-        <button class="btn btn-outline-secondary" type="submit">{% if save %}切换存档{% else %}进入工作台{% endif %}</button>
+        <button class="btn {% if save %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit">{% if save %}切换存档{% else %}进入工作台{% endif %}</button>
       </form>
     {% else %}
       <a class="btn btn-create" href="{% url 'core:save_list' %}">{% icon "add" %}前往新建存档</a>
@@ -30,15 +35,23 @@
       <div><dt>{% icon "rockets" %}火箭型号</dt><dd>{{ rocket_count }}</dd></div>
       <div><dt>{% icon "success" %}发射成功率</dt><dd>{% if known %}{{ rate|floatformat:1 }}% <small>{{ wins }} / {{ known }}</small>{% else %}—{% endif %}</dd></div>
     </dl>
-    <div class="save-meta mb-3">成功率仅统计结果明确的已执行任务</div>
+    <div class="save-meta workspace-note">成功率仅统计结果明确的已执行任务</div>
     <div class="save-grid workspace-lists">
-      {% include "core/_dashboard_flights.html" with title="近期计划" entries=upcoming empty="暂无待发任务" %}
-      {% include "core/_dashboard_flights.html" with title="最近发射" entries=recent empty="暂无已执行任务" %}
+      {% include "core/_dashboard_flights.html" with title="近期计划" caption="UPCOMING" entries=upcoming empty="暂无待发任务" %}
+      {% include "core/_dashboard_flights.html" with title="最近发射" caption="LAUNCH LOG" entries=recent empty="暂无已执行任务" %}
     </div>
   {% endif %}
   <nav class="workspace-links" aria-label="工作台入口">
     {% for item in nav.modules %}
-      <a class="save-panel" href="{{ item.url }}">{% icon item.icon %}{{ item.label }}<span aria-hidden="true">0{{ forloop.counter }}</span></a>
+      <a href="{{ item.url }}" class="module-entry">
+        <span class="module-index" aria-hidden="true">0{{ forloop.counter }}</span>
+        <span class="module-art art-{{ item.icon }}" aria-hidden="true"></span>
+        <span class="module-copy">
+          <strong>{% icon item.icon %}{{ item.label }}</strong>
+          <span>{{ item.description }}</span>
+        </span>
+        <span class="module-arrow" aria-hidden="true">{% icon "up" %}</span>
+      </a>
     {% endfor %}
   </nav>
 </div>

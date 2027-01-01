@@ -1,5 +1,5 @@
 """界面外壳测试，覆盖主题与图标、弹窗、悬浮按钮及空状态文案
-（文档 12 第 8.2 节、文档 13 第 5 节、文档 15 和文档 16）。
+（文档 12 第 8.2 节、文档 13 第 5 节、文档 15、16 和 18）。
 
 这些断言只看 HTML 外壳，不碰业务逻辑，所以集中放在这里；各 app 的 tests.py 只测自己的增删改。
 """
@@ -112,15 +112,45 @@ class NavigationTests(TestCase):
                 self.assertEqual(sidebar.count("aria-current="), 1)
                 self.assertIn('sidebar-item active"', sidebar)
 
+    def test_workspace_entries_match_sidebar_with_and_without_a_selected_save(self):
+        expected = [reverse("core:save_list"), reverse("parts:engine_list"), reverse("ops:schedule")]
+        for selected in (False, True):
+            if selected:
+                self.client.post("/", {"save_id": self.save.pk})
+            html = self.client.get("/").content.decode()
+            primary = html.split('id="primary-nav"', 1)[1].split("</nav>", 1)[0]
+            entries = html.split('aria-label="工作台入口"', 1)[1].split("</nav>", 1)[0]
+            for group in (primary, entries):
+                self.assertEqual(re.findall(r'<a [^>]*href="([^"]+)"', group), expected)
+            self.assertNotRegex(entries, r'<button|tabindex=')
+            self.assertEqual(re.findall(r'class="module-index" aria-hidden="true">(\d+)', entries),
+                             ["01", "02", "03"])
+            for label in ("管理发射任务、航天器和火箭", "查阅引擎、燃料罐、科学设备和天体", "查看跨存档的待发任务"):
+                self.assertIn(label, entries)
+            if selected:
+                self.assertLess(html.index("最近发射"), html.index("工作台入口"))
+            else:
+                self.assertIn("进入工作台", html)
+                self.assertNotIn('class="save-panel workspace-metrics"', html)
+
+    def test_empty_workspace_links_to_create_in_the_archive(self):
+        self.save.delete()
+        response = self.client.get("/")
+        self.assertContains(response, "前往新建存档")
+        self.assertNotContains(response, 'id="workspace-save"')
+        self.assertNotContains(response, 'data-open-dialog="dlg-new"')
+
     def test_page_captions_leave_the_chinese_heading_and_navigation_labels_intact(self):
         for url, title, caption in [
+            ("/", "主页", "WORKSPACE"),
             ("/saves/", "存档", "SAVE ARCHIVE"),
             ("/schedule/", "发射日程", "LAUNCH SCHEDULE"),
         ]:
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
                 self.assertIn(f'aria-current="page">{title}</h1>', html)
-                self.assertIn(f'lang="en" aria-hidden="true">{caption}</small>', html)
+                header = html.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
+                self.assertIn(f'lang="en" aria-hidden="true">{caption}</small>', header)
                 self.assertIn('aria-hidden="true">MISSION CONTROL</small>', html)
                 self.assertIn('<span class="sidebar-label">收起侧栏</span>', html)
 
@@ -287,6 +317,8 @@ class ModalShellTests(TestCase):
         self.assertContains(response, 'value="2026-02-01"')
         self.assertContains(response, 'value="SCIENCE" selected')
         self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'class="alert alert-danger error-summary" role="alert" tabindex="-1"')
+        self.assertContains(response, 'href="#id_new-name"')
         self.assertContains(response, 'aria-describedby="id_new-name_error"')
         self.assertContains(response, 'id="id_new-name_error"', count=1)
 

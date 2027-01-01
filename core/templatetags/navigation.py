@@ -5,11 +5,11 @@ from django.urls import reverse
 
 register = template.Library()
 
-# 入口路由、名称、图标业务键。模块的默认入口也可以是它的第一个子页面。
+# 首页与侧栏共用入口、顺序和名称。图标键也用于选择首页线稿。
 MODULES = (
-    ("core:save_list", "存档", "saves"),
-    ("parts:engine_list", "参考数据", "reference"),
-    ("ops:schedule", "发射日程", "schedule"),
+    ("core:save_list", "存档", "saves", "SAVE ARCHIVE", "管理发射任务、航天器和火箭"),
+    ("parts:engine_list", "参考数据", "reference", "REFERENCE", "查阅引擎、燃料罐、科学设备和天体"),
+    ("ops:schedule", "发射日程", "schedule", "LAUNCH SCHEDULE", "查看跨存档的待发任务"),
 )
 SAVE_TABS = (
     ("ops:save_home", "存档主页", "save_home"),
@@ -24,11 +24,6 @@ REFERENCE_TABS = (
     ("parts:body_list", "天体", "bodies"),
 )
 
-PAGE_CAPTIONS = {
-    "core:save_list": "SAVE ARCHIVE",
-    "ops:schedule": "LAUNCH SCHEDULE",
-}
-
 ADD_LABELS = {
     "core:save_list": "新增存档",
     "ops:save_rockets": "新增火箭",
@@ -42,11 +37,14 @@ ADD_LABELS = {
 
 
 def _links(entries, active, page, *args):
-    for route, label, icon in entries:
-        yield {
+    for route, label, icon, *details in entries:
+        link = {
             "label": label, "icon": icon, "url": reverse(route, args=args),
             "active": route == active, "current": route == page,
         }
+        if details:
+            link["caption"], link["description"] = details
+        yield link
 
 
 @register.simple_tag(takes_context=True)
@@ -77,16 +75,17 @@ def navigation(context):
             parents.append(("火箭", reverse(tab, args=[save.pk])))
 
     modules = list(_links(MODULES, module, page))
+    current = next((link for link in tabs or modules if link["current"]), {})
     if page == "ops:save_home":
         title = context["save"].name
     elif page == "fleet:rocket_detail":
         title = context["rocket"].name
     else:
-        title = next((link["label"] for link in tabs or modules if link["current"]), "主页")
+        title = current.get("label", "主页")
     return {
         "modules": modules, "tabs": tabs, "parents": parents, "title": title,
         "home_active": page == "core:home",
         "rocket_detail": page == "fleet:rocket_detail",
-        "caption": PAGE_CAPTIONS.get(page),
+        "caption": "WORKSPACE" if page == "core:home" else current.get("caption"),
         "add_label": ADD_LABELS.get(page),
     }

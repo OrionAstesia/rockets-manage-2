@@ -58,12 +58,33 @@
     if (event.key === "Escape") hideTip();
   });
 
-  // 原生 popover 处理外部点击、Esc、Tab 顺序和按钮的展开状态。
+  // 原生 popover 处理外部点击、Esc 与 Tab 顺序。方向键可在可用操作之间移动。
   for (const trigger of document.querySelectorAll("[popovertarget]")) {
     const panel = trigger.popoverTargetElement;
+    const items = () => [...panel.querySelectorAll(":scope > :is(a[href], button:enabled)")];
+    trigger.addEventListener("keydown", event => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      if (!panel.matches(":popover-open")) trigger.click();
+      items()[0]?.focus({ preventScroll: true });
+    });
+    panel.addEventListener("keydown", event => {
+      if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const list = items();
+      if (!list.length) return;
+      let index = list.indexOf(document.activeElement);
+      if (event.key === "Home") index = 0;
+      if (event.key === "End") index = list.length - 1;
+      if (event.key === "ArrowUp") index = (index + list.length - 1) % list.length;
+      if (event.key === "ArrowDown") index = (index + 1) % list.length;
+      list[index].focus();
+    });
     panel.addEventListener("toggle", () => {
       hideTip();
-      if (panel.matches(":popover-open")) place(panel, trigger, false);
+      if (!panel.matches(":popover-open")) return;
+      place(panel, trigger, false);
+      if (trigger.matches(":focus-visible")) items()[0]?.focus({ preventScroll: true });
     });
   }
 

@@ -11,7 +11,7 @@
   font-display: swap;
 }
 
-/* Spec 16 · 中性底色与青色控件共用 Tabler 主题入口。 */
+/* 中性底色与青色控件共用 Tabler 主题入口。 */
 :root[data-bs-theme="dark"] {
   color-scheme: dark;
   --tblr-body-bg: #101419;
@@ -185,28 +185,24 @@ html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
   background: var(--app-btn-fill);
 }
 .brand-mark .icon { --tblr-icon-size: 1.75rem; }
-.app-brand small {
+.sidebar-label small {
   display: block;
   margin-top: .125rem;
   color: var(--tblr-secondary-color);
   font: 500 .625rem/1.3 var(--tblr-font-monospace);
   letter-spacing: .12em;
 }
-#primary-nav { display: grid; gap: .375rem; padding: 1.25rem .75rem; }
-#primary-nav .sidebar-item { min-height: 3rem; }
+#primary-nav { display: grid; gap: .25rem; padding: 1.25rem .75rem; }
+#primary-nav .sidebar-item { min-height: 3.875rem; padding-block: .5rem; }
+#primary-nav .sidebar-label { font-size: .9375rem; font-weight: 600; }
+.sidebar-item.active small { color: currentColor; }
 .sidebar-item.active, .app-subnav .nav-link.active {
   background: var(--tblr-active-bg);
   color: var(--tblr-link-color);
   font-weight: 600;
-  box-shadow: inset 3px 0 var(--tblr-link-color);
 }
-#primary-nav .active::after {
-  content: "";
-  margin-left: auto;
-  border-block: .25rem solid transparent;
-  border-left: .3125rem solid currentColor;
-  pointer-events: none;
-}
+.sidebar-item.active { box-shadow: inset 3px 0 currentColor; }
+.app-subnav .nav-link.active { box-shadow: inset 0 -2px currentColor; }
 #sidebar-toggle, #drawer-open, #drawer-close { display: none; }
 .nav-control { flex: none; justify-content: center; min-width: 2.75rem; }
 
@@ -222,7 +218,8 @@ html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
   .nav-compact .app-sidebar { flex-basis: 4.5rem; }
   .nav-compact .sidebar-item { justify-content: center; padding: 0; }
   .nav-compact .app-brand { width: 100%; }
-  .nav-compact #primary-nav .active::after, .nav-compact .app-brand small { display: none; }
+  .nav-compact #primary-nav .sidebar-item { min-height: 3rem; }
+  .nav-compact .sidebar-label small { display: none; }
   /* 收起时保留可访问名称，用同一段文字提供悬停和键盘提示。 */
   .nav-compact .sidebar-label {
     position: absolute;
@@ -241,7 +238,7 @@ html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
   .nav-compact .sidebar-item:is(:hover, :focus-visible) .sidebar-label { opacity: 1; }
 }
 /* 短窗口内侧栏随正文滚动，避免底部折叠开关停在视口外。 */
-@media (min-width: 992px) and (max-height: 22rem) {
+@media (min-width: 992px) and (max-height: 25rem) {
   .app-sidebar { position: relative; height: auto; align-self: flex-start; }
   #primary-nav { padding-block: .5rem; }
 }
@@ -255,7 +252,8 @@ html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
 }
 .app-breadcrumb { min-width: 0; margin-right: auto; }
 .page-title { display: flex; align-items: center; flex-wrap: wrap; }
-.page-title h1 { font-weight: 650; }
+.page-title h1 { min-width: 0; max-width: 100%; font-weight: 650; }
+.page-title .section-code { color: var(--tblr-link-color); }
 .page-title .model-name { font-family: var(--tblr-font-monospace); }
 .app-trail { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .5rem; }
 .app-trail a {
@@ -273,28 +271,30 @@ html:has(.app-fab) { scroll-padding-bottom: 5.5rem; }
   transform: skewX(-20deg);
   margin-inline: .125rem .75rem;
 }
-#theme-toggle { border: 1px solid var(--tblr-border-color); font-size: .8125rem; }
+#theme-toggle { border: 1px solid var(--app-input-border); font-size: .8125rem; }
+#theme-toggle .icon { color: var(--tblr-link-color); }
 #theme-toggle > span { display: flex; align-items: center; gap: .5rem; }
 [data-bs-theme="light"] #theme-toggle .when-dark,
 [data-bs-theme="dark"] #theme-toggle .when-light { display: none; }
 .app-subnav {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem;
-  padding: .5rem 1.5rem;
+  gap: 0 .25rem;
+  padding: 0 1.5rem;
   background: var(--tblr-bg-surface);
 }
 .app-subnav .nav-link {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: 3rem;
   gap: .5rem;
   padding: .5rem 1rem;
-  border-radius: var(--tblr-border-radius);
+  border-radius: 0;
   font-weight: 500;
   color: var(--tblr-secondary-color);
 }
+.app-subnav .nav-link:focus-visible { outline-offset: -4px; }
 @media (any-pointer: coarse), (max-width: 575.98px) {
   .app-subnav .nav-link { min-height: 2.75rem; }
 }
@@ -349,7 +349,7 @@ html:has(dialog[open]) { overflow: hidden; }
   @media (hover: hover) {
     #theme-toggle:hover > span > span { opacity: 1; }
   }
-  .app-subnav { gap: .125rem; padding: .375rem .5rem; }
+  .app-subnav { gap: .125rem; padding: 0 .5rem; }
   .app-subnav .nav-link { flex: 1 0 auto; gap: .25rem; padding: .5rem .375rem; font-size: .8125rem; }
   .app-subnav .icon { --tblr-icon-size: 1.125rem; }
 }
@@ -370,7 +370,18 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 .table td:not([colspan]) { white-space: nowrap; }
 .table td.text-end:not(.text-nowrap) { font-family: var(--tblr-font-monospace); }
 /* 实心按钮用于执行和确认，新增入口与辅助操作保留较轻的视觉层级。 */
-.btn { border-radius: var(--tblr-border-radius); }
+.btn {
+  --tblr-btn-box-shadow: none;
+  --tblr-btn-active-box-shadow: none;
+  border-radius: var(--tblr-border-radius-sm);
+  letter-spacing: .015em;
+}
+.btn:is(.btn-primary, .btn-danger):disabled {
+  opacity: 1;
+  background: var(--sidebar);
+  border-color: var(--tblr-border-color);
+  color: var(--tblr-secondary-color);
+}
 .btn-primary, .btn-danger {
   --tblr-btn-gradient: none;
   --tblr-btn-box-shadow: none;
@@ -389,7 +400,7 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 .btn-create, .btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-danger {
   --tblr-btn-color: var(--app-btn-tone);
   --tblr-btn-bg: transparent;
-  --tblr-btn-border-color: color-mix(in srgb, var(--app-btn-tone) 65%, transparent);
+  --tblr-btn-border-color: color-mix(in srgb, var(--app-btn-tone) 80%, transparent);
   --tblr-btn-hover-color: var(--app-btn-tone);
   --tblr-btn-hover-bg: color-mix(in srgb, var(--app-btn-tone) 12%, var(--tblr-bg-surface));
   --tblr-btn-hover-border-color: var(--app-btn-tone);
@@ -427,7 +438,14 @@ h2 .icon { color: var(--tblr-link-color); margin-right: .25rem; vertical-align: 
 /* 原生 dialog 使用 showModal()，不套用 Tabler 的 .modal 或其相关变量。 */
 /* 关闭时立即移除顶层和遮罩，避免 Tabler 默认的 200 ms 过渡挡住已恢复焦点的入口。 */
 dialog, dialog::backdrop { transition: none; }
-dialog.app-dialog { border: none; padding: 0; background: transparent; max-width: 100vw; }
+dialog.app-dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  /* 避免浏览器原生 dialog 的默认留白裁掉横屏面板底栏。 */
+  max-width: 100vw;
+  max-height: 100dvh;
+}
 dialog.app-dialog[open] { display: block; }
 dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 /* 面板是竖向 flex：头与脚固定高度（flex: 0 0 auto），中间 body 占满剩余并自己滚动。
@@ -452,9 +470,10 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   flex: 0 0 auto;
   display: flex; align-items: center; justify-content: space-between;
   padding: .75rem 1rem; border-bottom: 1px solid var(--tblr-border-color);
-  border-top: 3px solid var(--dialog-accent);
+  border-top: 2px solid var(--dialog-accent);
 }
 .app-dialog-title {
+  min-width: 0;
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
@@ -464,6 +483,8 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   overflow-wrap: anywhere;
 }
 .app-dialog-body {
+  /* 限定隐藏辅助标签的绝对定位，避免长列表把外层 dialog 撑出第二条滚动区。 */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;                 /* ← 关键：允许收缩，否则不会出现内部滚动条 */
   overflow-y: auto;
@@ -512,7 +533,7 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 /* 只在打开时播放。关闭、滚动定位及键盘焦点均由原生控件即时处理。 */
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar-item.active, .app-subnav .nav-link.active {
+  .sidebar-item.active {
     animation: nav-mark 150ms ease-out;
   }
   :is(.sidebar-item, .nav-control, .app-subnav .nav-link, .btn, .app-action,
@@ -634,7 +655,7 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   pointer-events: none;
 }
 .app-menu {
-  padding: .375rem;
+  padding: .5rem;
   min-width: 10.5rem;
   max-height: calc(100dvh - 1rem);
   border-top: 2px solid var(--tblr-link-color);
@@ -650,6 +671,9 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   color: var(--tblr-body-color);
   font-size: .875rem;
 }
+.app-menu > :is(button, a):focus-visible { outline-offset: 0; }
+.app-menu > :is(button, a) .icon { flex: none; color: var(--tblr-link-color); }
+.app-menu > .app-danger .icon { color: inherit; }
 .app-menu > * + .app-danger {
   margin-top: .375rem;
   border-top: 1px solid var(--tblr-border-color);
@@ -671,7 +695,11 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 .app-dialog-header, .app-dialog-footer { gap: .75rem; background: var(--sidebar); }
 .app-dialog-footer { flex-wrap: wrap; }
-.app-dialog-footer .btn { min-width: 5rem; }
+.app-dialog-footer .btn { min-width: 5rem; white-space: normal; }
+.app-dialog-footer .btn[type="submit"] { min-width: 7rem; }
+.app-dialog-body .error-summary { display: block; margin-bottom: 1rem; }
+.error-summary a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.error-summary a + a { margin-left: .75rem; }
 .app-field + .app-field { margin-top: 1rem; }
 .app-field .form-label { margin-bottom: .375rem; font-weight: 600; }
 .app-field .form-text { color: var(--tblr-secondary-color); margin-top: .375rem; line-height: 1.55; }
@@ -751,6 +779,11 @@ dialog.app-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 @media (max-width: 575.98px), (max-height: 25rem) {
   .app-dialog-header, .app-dialog-footer { padding: .625rem .875rem; }
   .app-dialog-title { font-size: 1rem; }
+}
+@media (max-height: 25rem) {
+  .app-dialog-panel { max-height: 96dvh; }
+  .app-dialog-header, .app-dialog-footer { padding-block: .375rem; }
+  .app-dialog-title { max-height: 18dvh; }
 }
 @media (max-width: 575.98px) {
   .app-toast { gap: .5rem; padding: .5rem; }

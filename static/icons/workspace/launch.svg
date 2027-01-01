@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="none" stroke="black" stroke-linejoin="round">
+  <!-- 发射台、脐带塔与两枚助推器 -->
+  <g opacity=".45">
+    <path d="M10 109h183M45 102h139M73 17h99M37 43h152M124 1v115" stroke-dasharray="6 3 1 3"/>
+    <circle cx="124" cy="66" r="44"/>
+    <path d="M54 21v79m-4-79h8m-8 79h8m-4-68h4m-4 11h4m-4 11h4m-4 11h4m-4 11h4m-4 11h4M161 18h8m-4-4v8"/>
+  </g>
+  <path d="M67 101V26h13v75m-13-1 13-15-13-15 13-15-13-15 13-14m0 74L67 85l13-15-13-15 13-15-13-14m4 0V13m6 13v-5M63 44h22v4H63zm0 31h22v4H63z"/>
+  <path d="M80 32h30l6 4H80zm0 21h35v4H80zm0 19h19l6 4H80zM98 36l-9 8m10 13-14 14m9 5-14 9"/>
+  <g stroke-width="1.6">
+    <path d="M116 94V40l-2-6v-9q1-9 10-19 9 10 10 19v9l-2 6v54zM115 93h-11V63l5-12 6 12zm18 0h11V63l-5-12-6 12z"/>
+    <path d="M102 92h-6l8-13m42 13h6l-8-13M58 109v-8h50l3 5h26l3-5h25v8zM62 114h111"/>
+  </g>
+  <path d="M114 27h20m-20 6h20m-18 10h16m-16 3h16m-16 23h16m-16 3h16m-16 16h16m-12-41v21m7 6v12m-23-22h11m18 0h11m-40 20h11m18 0h11m-37 9-1 5h7l-1-5m25 0-1 5h7l-1-5m-22 1-2 7h12l-2-7M64 105h38m42 0h17"/>
+</svg>
