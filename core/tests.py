@@ -310,14 +310,14 @@ def nav_link(html, href):
 
 
 class SaveListHomeSplitTests(TestCase):
-    """文档 11 第 7.2 节：`/` 是暂空主页，存档列表搬到 `/saves/`，侧栏三模块。"""
+    """工作台和存档列表分离，侧栏三模块。"""
 
     MODULES = ("/saves/", "/reference/engines/", "/schedule/")
 
-    def test_home_page_is_a_placeholder(self):
+    def test_home_offers_workspace_selection(self):
         response = self.client.get(reverse("core:home"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "主页建设中")
+        self.assertContains(response, "选择存档")
         self.assertNotContains(response, "近期发射")     # 统计与近期发射留在 /saves/
         self.assertNotContains(response, "还没有存档")
 

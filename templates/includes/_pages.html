@@ -1,0 +1,12 @@
+{% if page.has_other_pages %}
+  <nav class="list-pages" aria-label="{{ label }}分页">
+    {% for n, url in page.links %}
+      {% if n == page.number %}
+        <span class="btn btn-sm btn-primary" aria-current="page">{{ n }}</span>
+      {% elif url %}
+        <a class="btn btn-sm btn-outline-secondary" aria-label="第 {{ n }} 页" href="{{ url }}">{{ n }}</a>
+      {% else %}<span>{{ n }}</span>{% endif %}
+    {% endfor %}
+    <span>共 {{ page.paginator.num_pages }} 页</span>
+  </nav>
+{% endif %}

@@ -233,7 +233,8 @@ class SchedulePageTests(TestCase):
             self.assertContains(response, f'aria-describedby="date-{first.pk} program-{flight.pk}"')
         self.assertContains(response, "无载荷", count=2)
         self.assertContains(response, "乘员 0 人", count=2)
-        self.assertNotContains(response, "<form")
+        self.assertContains(response, '<form method="get"')
+        self.assertNotContains(response, '<form method="post"')
 
     def test_timeline_groups_by_year_month_then_day_and_keeps_undated_last(self):
         for name, day in (
@@ -533,7 +534,8 @@ class FlightLogCrudTests(TestCase):
     def test_date_inputs_render_as_native_date_type(self):
         html = self.client.get(self.url, {"action": "create", "entity": "flight"}).content.decode()
         # 「新增日志」弹窗，里面是 planned_date / actual_date 两个日期字段
-        self.assertEqual(html.count('type="date"'), 2)
+        dialog = html.split('id="dlg-task"', 1)[1].split("</dialog>", 1)[0]
+        self.assertEqual(dialog.count('type="date"'), 2)
         self.assertNotIn('type="text" name="planned_date"', html)
 
     def test_form_has_no_program_field(self):

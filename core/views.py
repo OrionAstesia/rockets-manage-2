@@ -19,14 +19,16 @@
 """
 
 from django.contrib import messages
-from django.db.models import Count, ProtectedError
+from django.db.models import Count, F, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, TemplateView
 
-from ops.models import FlightLog, Save
+from ops.models import FlightLog, FlightState, Save
+from ops.listing import link_flights
 from spaceflight.models import CraftType, Spacecraft
 
 from .forms import SaveForm
+from .workspace import CURRENT_SAVE, current_save, remember_save
 
 RECENT_FLIGHT_COUNT = 5
 
@@ -169,6 +171,7 @@ class SaveScopedCrudView(DialogCrudMixin, ListView):
 
     def dispatch(self, request, *args, **kwargs):
         self.save = get_object_or_404(Save, pk=kwargs["pk"])
+        remember_save(request, self.save)
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -207,13 +210,52 @@ class CrudListView(DialogCrudMixin, ListView):
 
 
 class HomeView(TemplateView):
-    """主页 `/`：**暂空**，等后续开发补充（文档 11 第 2.1 节）。
-
-    不要顺手把统计 / 近期发射之类的块搬进来 —— 那些块留在存档列表 `/saves/` 里，
-    主页放什么等后续设计。
-    """
+    """只汇总当前 Session 中选中的存档。"""
 
     template_name = "core/home.html"
+
+    def post(self, request):
+        pk = request.POST.get("save_id", "")
+        save = Save.objects.filter(pk=pk).first() if pk.isdecimal() and len(pk) <= 18 else None
+        if save is None:
+            messages.error(request, "请选择有效的存档。")
+            return redirect("core:save_list")
+        request.session[CURRENT_SAVE] = save.pk
+        return redirect("core:home")
+
+    def get(self, request, *args, **kwargs):
+        had_selection = CURRENT_SAVE in request.session
+        save = current_save(request)
+        if save is None and had_selection:
+            messages.info(request, "原存档已删除，请重新选择存档。")
+            return redirect("core:save_list")
+        return super().get(request, save=save)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["choices"] = Save.objects.only("name")
+        save = ctx["save"]
+        if not save:
+            return ctx
+        logs = save.flights.select_related("program", "rocket", "site")
+        planned = logs.filter(state=FlightState.PLANNED)
+        executed = logs.filter(
+            state__in=[FlightState.LAUNCHED, FlightState.FAILED], actual_date__isnull=False,
+        )
+        success = Q(state=FlightState.LAUNCHED, result_code=0)
+        failure = Q(state=FlightState.FAILED) & (Q(result_code=-1) | Q(result_code__gt=0))
+        stats = executed.aggregate(
+            known=Count("pk", filter=success | failure), wins=Count("pk", filter=success),
+        )
+        upcoming = list(planned.order_by(F("planned_date").asc(nulls_last=True), "-pk")[:RECENT_FLIGHT_COUNT])
+        recent = list(executed.order_by("-actual_date", "-pk")[:RECENT_FLIGHT_COUNT])
+        link_flights(upcoming + recent)
+        ctx.update(
+            planned_count=planned.count(), active_count=save.spacecraft.filter(is_active=True).count(),
+            rocket_count=save.rockets.count(), upcoming=upcoming, recent=recent, **stats,
+            rate=100 * stats["wins"] / stats["known"] if stats["known"] else None,
+        )
+        return ctx
 
 
 class SaveListView(DialogCrudMixin, TemplateView):
@@ -229,6 +271,11 @@ class SaveListView(DialogCrudMixin, TemplateView):
     form_class = SaveForm
     context_object_name = "saves"
     _rows_source = None
+
+    def _handle_delete(self, request):
+        response = super()._handle_delete(request)
+        current_save(request)  # 删除成功后立即清理失效选择，引用保护时保留。
+        return response
 
     # ---- 弹窗增删改的钩子 ----
     def get_scoped_object(self, pk):
@@ -273,10 +320,12 @@ class SaveListView(DialogCrudMixin, TemplateView):
         ctx["save_rows"] = self.get_rows_source()
         ctx["spacecraft_counts"] = self.spacecraft_counts()
         # 按计划日期降序；planned_date 为空的排在最后（SQLite 下 NULL 最小，DESC 自然靠后）
-        ctx["recent_flights"] = (
+        ctx["current_save"] = current_save(self.request)
+        ctx["recent_flights"] = list(
             FlightLog.objects.select_related("rocket", "site", "program")
             .order_by("-planned_date")[:RECENT_FLIGHT_COUNT]
         )
+        link_flights(ctx["recent_flights"])
         return ctx
 
     @staticmethod

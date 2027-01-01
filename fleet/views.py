@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.views.generic import DetailView
 
 from core.views import DialogCrudMixin
+from core.workspace import remember_save
 from ops.forms import PlanForm
 from services.orbital import liftoff_performance, vehicle_delta_v
 
@@ -103,6 +104,7 @@ class RocketDetailView(DialogCrudMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         rocket = self.object
         ctx["save"] = rocket.program
+        remember_save(self.request, rocket.program)
         stages = list(rocket.stages.select_related("engine", "fuel_tank").order_by("stage_order"))
         simulation = PerformanceForm(self.request.GET, rocket=rocket)
         ctx["simulation"] = simulation

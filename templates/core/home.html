@@ -1,16 +1,45 @@
 {% extends "base.html" %}
-
-{% block title %}主页 · KSP 存档管理器{% endblock %}
-
-{# 主页没有「新增」语义，关掉右下角的悬浮按钮（文档 13 §3.3） #}
+{% load icons static %}
+{% block title %}工作台 · KSP 存档管理器{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/saves.css' %}">{% endblock %}
 {% block fab %}{% endblock %}
-
 {% block content %}
-<p class="mb-2">主页建设中</p>
-<p class="text-muted mb-0">
-  这个位置留给以后的主页功能。可从主导航进入
-  <a href="{% url 'core:save_list' %}">存档</a> /
-  <a href="{% url 'parts:engine_list' %}">参考数据</a> /
-  <a href="{% url 'ops:schedule' %}">发射日程</a>。
-</p>
+<div class="save-view">
+  <header class="save-heading workspace-heading">
+    <div>
+      <div class="save-meta">当前存档{% if save %} · {{ save.get_game_mode_display }}{% endif %}</div>
+      <h2>{% if save %}<a href="{% url 'ops:save_home' save.pk %}">{{ save.name }}</a>{% else %}选择存档，开始管理任务{% endif %}</h2>
+    </div>
+    {% if choices %}
+      <form class="workspace-switch" method="post">
+        {% csrf_token %}
+        <label class="visually-hidden" for="workspace-save">选择工作台存档</label>
+        <select class="form-select" id="workspace-save" name="save_id">
+          {% for item in choices %}<option value="{{ item.pk }}"{% if item == save %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-secondary" type="submit">{% if save %}切换存档{% else %}进入工作台{% endif %}</button>
+      </form>
+    {% else %}
+      <a class="btn btn-create" href="{% url 'core:save_list' %}">{% icon "add" %}前往新建存档</a>
+    {% endif %}
+  </header>
+  {% if save %}
+    <dl class="save-panel workspace-metrics">
+      <div><dt>{% icon "plan" %}待发任务</dt><dd>{{ planned_count }}</dd></div>
+      <div><dt>{% icon "spacecraft" %}在役航天器</dt><dd>{{ active_count }}</dd></div>
+      <div><dt>{% icon "rockets" %}火箭型号</dt><dd>{{ rocket_count }}</dd></div>
+      <div><dt>{% icon "success" %}发射成功率</dt><dd>{% if known %}{{ rate|floatformat:1 }}% <small>{{ wins }} / {{ known }}</small>{% else %}—{% endif %}</dd></div>
+    </dl>
+    <div class="save-meta mb-3">成功率仅统计结果明确的已执行任务</div>
+    <div class="save-grid workspace-lists">
+      {% include "core/_dashboard_flights.html" with title="近期计划" entries=upcoming empty="暂无待发任务" %}
+      {% include "core/_dashboard_flights.html" with title="最近发射" entries=recent empty="暂无已执行任务" %}
+    </div>
+  {% endif %}
+  <nav class="workspace-links" aria-label="工作台入口">
+    {% for item in nav.modules %}
+      <a class="save-panel" href="{{ item.url }}">{% icon item.icon %}{{ item.label }}<span aria-hidden="true">0{{ forloop.counter }}</span></a>
+    {% endfor %}
+  </nav>
+</div>
 {% endblock %}

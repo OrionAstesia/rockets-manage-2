@@ -1,0 +1,26 @@
+<section>
+  <header class="save-heading"><h2>{{ title }}</h2></header>
+  <ul class="save-panel list-unstyled mb-0">
+    {% for flight in entries %}
+      <li class="save-recent">
+        <div class="mission-heading">
+          <div class="mission-title">
+            {% include "includes/_flight_status.html" %}
+            <a href="{% url 'ops:save_home' save.pk %}{{ flight.page_query }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+          </div>
+          <div class="mission-dates">
+            {% if flight.executed %}实际 {{ flight.actual_date|date:"Y-m-d" }}
+            {% elif flight.planned_date %}计划 {{ flight.planned_date|date:"Y-m-d" }}
+            {% else %}日期未定{% endif %}
+          </div>
+        </div>
+        <div class="mission-details">
+          {% if flight.snapshot %}{{ flight.snapshot.rocket.name }} · {{ flight.snapshot.site }}
+          {% elif flight.executed %}无发射快照
+          {% else %}{{ flight.rocket }} · {{ flight.site }}{% endif %}
+          {% if flight.executed %} · {% if flight.result_code == None %}结果未知{% elif flight.result_code == 0 %}成功{% else %}失败{% endif %}{% endif %}
+        </div>
+      </li>
+    {% empty %}<li class="save-empty">{{ empty }}</li>{% endfor %}
+  </ul>
+</section>

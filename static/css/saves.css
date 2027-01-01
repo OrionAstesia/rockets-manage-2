@@ -52,6 +52,35 @@
 .save-empty .icon { color: var(--tblr-link-color); margin-right: .5rem; }
 .save-jump { display: none; }
 
+.workspace-heading h2 { margin-top: .375rem; font-size: 1.5rem; }
+.workspace-heading > div { min-width: 0; }
+.workspace-switch { display: flex; width: min(100%, 22rem); gap: .5rem; }
+.workspace-switch select { min-width: 0; }
+.workspace-switch button { flex-shrink: 0; }
+.workspace-metrics, .workspace-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.workspace-metrics { margin-bottom: .5rem; }
+.workspace-metrics > div { padding: 1rem; border-inline-start: 2px solid var(--tblr-link-color); }
+.workspace-metrics dt, .workspace-links a { display: flex; align-items: center; gap: .5rem; }
+.workspace-metrics dt, .workspace-metrics small { font: 400 .875rem var(--tblr-font-sans-serif); color: var(--tblr-secondary-color); }
+.workspace-metrics dd { font: 600 1.5rem var(--tblr-font-monospace); margin: .5rem 0 0; }
+.workspace-metrics .icon { color: var(--tblr-link-color); }
+.workspace-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: 1.5rem; }
+.workspace-links a { padding: 1rem; font-weight: 600; }
+.workspace-links span { margin-left: auto; color: var(--tblr-secondary-color); font-family: var(--tblr-font-monospace); }
+.workspace-links a:hover { border-color: currentColor; }
+.flight-snapshot { margin-top: .5rem; font-size: .875rem; }
+.flight-snapshot dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; }
+.flight-snapshot dd { margin: 0; font-family: var(--tblr-font-monospace); }
+.flight-snapshot dt, .flight-snapshot small { color: var(--tblr-secondary-color); }
+.snapshot-stage { border-top: 1px solid var(--tblr-border-color); padding-block: .5rem; }
+@container saves (width < 46rem) {
+  .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-links { grid-template-columns: 1fr; }
+  .workspace-metrics > div { padding: .75rem; }
+  .workspace-metrics small { display: block; }
+}
+
 /* 存档列表 */
 .save-row {
   display: grid;

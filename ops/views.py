@@ -1,12 +1,12 @@
 """存档主页管理发射日志与航天器，另设火箭、载荷、发射场列表及跨存档日程。"""
 
 import hashlib
-from datetime import date
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError
-from django.db.models import Count, F, Q
+from django.db import DatabaseError, transaction
+from django.db.models import Count, F
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView, TemplateView
 
 from core.views import SaveScopedCrudView
+from core.workspace import remember_save
 from fleet.forms import PayloadForm, RocketForm
 from fleet.models import Payload, Rocket
 from services.ksp import SaveFileError, read_snapshot
@@ -24,7 +25,9 @@ from spaceflight.models import Site
 
 from .forms import FlightLogForm, LaunchForm, PlanForm, RescheduleForm
 from .ksp_sync import SyncError, confirm_sync, plan_sync, preview_token
+from .listing import Filters, link_flights, list_params, ordered_flights, page_for
 from .models import FlightLog, FlightState, Save
+from .snapshots import launch_snapshot
 
 
 def result_text(flight):
@@ -120,6 +123,13 @@ class ScheduleView(ListView):
     template_name = "ops/schedule.html"
     context_object_name = "flights"
 
+    def get_context_data(self, **kwargs):
+        params = list_params(self.request, "schedule")
+        page = page_for(self.object_list, Filters(params, "schedule"), params, "agenda")
+        flights = list(page.object_list)
+        link_flights(flights)
+        return super().get_context_data(**kwargs, object_list=flights, agenda=page)
+
     def get_queryset(self):
         return (
             FlightLog.objects.filter(state=FlightState.PLANNED)
@@ -147,31 +157,49 @@ class SaveHomeView(TemplateView):
                 self.save = get_object_or_404(Save, name=str(pk))
         else:
             self.save = get_object_or_404(Save, name=kwargs["name"])
+        remember_save(request, self.save)
+        self.params = list_params(request, "flight", "craft")
+        self.query = urlencode(self.params)
         return super().dispatch(request, *args, **kwargs)
+
+    def back(self):
+        url = reverse("ops:save_home", args=[self.save.pk])
+        return redirect(url + ("?" + self.query if self.query else ""))
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        flights = self.save.flights.select_related("rocket", "payload", "site").annotate(
-            pending=Q(state=FlightState.PLANNED)
-        ).order_by("-pending", F("planned_date").asc(nulls_last=True), "-pk")
-        planned, history = [], []
-        by_id = {}
+        logs = ordered_flights(self.save.flights.select_related("rocket", "payload", "site"))
+        next_launch = logs.filter(pending=True, planned_date__isnull=False).first()
+        log_page = page_for(logs, Filters(self.params, "flight"), self.params, "flights")
+        flights = list(log_page.object_list)
+        counts = dict(self.save.spacecraft.filter(source_flight__in=flights)
+                      .values_list("source_flight_id").annotate(total=Count("pk")))
+        by_id = {f.pk: f for f in flights}
+        craft_rows = self.save.spacecraft.select_related("body", "source_flight").order_by("-is_active", "name")
+        craft_filters = Filters(self.params, "craft", save=self.save)
+        craft_page = page_for(craft_rows, craft_filters, self.params, "spacecraft")
+        spacecraft = list(craft_page.object_list)
         for flight in flights:
             flight.result = result_text(flight)
-            flight.craft_count = 0
-            by_id[flight.pk] = flight
-            (planned if flight.pending else history).append(flight)
-        history.sort(key=lambda f: f.actual_date or f.planned_date or date.min, reverse=True)
-        # 只从当前存档已加载的任务中解析来源，旧数据中的跨存档引用不参与展示和计数。
-        spacecraft = self.save.spacecraft.select_related("body").order_by("-is_active", "name")
+            flight.craft_count = counts.get(flight.pk, 0)
+            visible = sum(c.source_flight_id == flight.pk for c in spacecraft)
+            if visible < flight.craft_count and craft_filters.cleaned_data.get("source") != flight:
+                flight.related_query = urlencode({**craft_page.others, "craft-source": flight.pk})
+        off_page = []
         for craft in spacecraft:
             craft.period = period_text(craft)
-            craft.origin = by_id.get(craft.source_flight_id)
-            if craft.origin:
-                craft.origin.craft_count += 1
+            source = craft.source_flight
+            if source and source.program_id == self.save.pk:
+                craft.origin = source
+                craft.on_page = source.pk in by_id
+                if not craft.on_page:
+                    off_page.append(source)
+        link_flights(off_page)
         ctx.update(
-            save=self.save, flights=planned + history, spacecraft=spacecraft,
-            next_launch=planned[0] if planned and planned[0].planned_date else None,
+            save=self.save, flights=flights, spacecraft=spacecraft, next_launch=next_launch,
+            log_page=log_page, craft_page=craft_page,
+            query_suffix="&" + self.query if self.query else "",
+            current_query="?" + self.query if self.query else "",
             ready=self.save.rockets.exists() and self.save.sites.exists(),
         )
         return ctx
@@ -181,6 +209,7 @@ class SaveHomeView(TemplateView):
             return self.handle(request.GET, None)
         return super().get(request, *args, **kwargs)
 
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         return self.handle(request.POST, request.POST)
 
@@ -216,7 +245,7 @@ class SaveHomeView(TemplateView):
                     messages.success(self.request, f"已删除{label}「{target.name}」。")
                 else:
                     messages.error(self.request, "删除未确认。")
-                return redirect("ops:save_home", self.save.pk)
+                return self.back()
             confirm_text = f"确定删除{label}「{target.name}」？此操作不可恢复。"
             if entity == "flight":
                 confirm_text += "已关联的航天器将保留，来源发射会被清空。"
@@ -225,7 +254,7 @@ class SaveHomeView(TemplateView):
             if data is not None and form.is_valid():
                 saved = form.save()
                 messages.success(self.request, f"已保存{label}「{saved.name}」。")
-                return redirect("ops:save_home", self.save.pk)
+                return self.back()
 
         return self.render_to_response(self.get_context_data(
             dialog_action=action, dialog_title=title, entity=entity, target=target,
@@ -247,13 +276,13 @@ class SaveHomeView(TemplateView):
             flight = self.get_target(self.save.flights, params)
             if flight.state != state:
                 messages.error(self.request, "任务状态已变化，请重新选择操作。")
-                return redirect("ops:save_home", self.save.pk)
+                return self.back()
             # 快捷操作只更新部分字段，不应覆盖旧存档中尚未核实的执行信息。
             try:
                 flight.clean()
             except ValidationError as exc:
                 messages.error(self.request, f"请先编辑日志「{flight.name}」核对数据。{' '.join(exc.messages)}")
-                return redirect("ops:save_home", self.save.pk)
+                return self.back()
             title = f"{label} · {flight.name}"
             form = self.action_form(action, flight, data)
 
@@ -262,17 +291,18 @@ class SaveHomeView(TemplateView):
                 if action == "launch":
                     changes = form.cleaned_data.copy()
                     changes["state"] = FlightState.FAILED if changes["result_code"] else FlightState.LAUNCHED
+                    changes["snapshot"] = flight.snapshot or launch_snapshot(flight)
                 elif action == "reschedule":
                     changes = form.cleaned_data
                 else:
                     changes = {"state": FlightState.CANCELLED if action == "cancel" else FlightState.PLANNED}
                 if not self.save.flights.filter(pk=flight.pk, state=state).update(**changes):
                     messages.error(self.request, "任务状态已变化，请刷新后重试。")
-                    return redirect("ops:save_home", self.save.pk)
+                    return self.back()
             else:
                 form.save()
             messages.success(self.request, f"{title}已保存。")
-            return redirect("ops:save_home", self.save.pk)
+            return self.back()
         return self.render_to_response(self.get_context_data(
             dialog_action=action, dialog_title=title, target=flight, form=form,
             confirm_text=(

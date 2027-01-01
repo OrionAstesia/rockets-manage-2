@@ -3,7 +3,7 @@
   <div class="mission-title">
     {% include "includes/_flight_status.html" %}
     {% if recent %}
-      <a href="{% url 'ops:save_home' flight.program_id %}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+      <a href="{% url 'ops:save_home' flight.program_id %}{{ flight.page_query }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
     {% else %}
       <button type="button" class="mission-select" aria-describedby="mission-dates-{{ flight.pk }}" disabled>
         <span>{{ flight.name }}</span>
@@ -26,6 +26,7 @@
   {% if recent %}
     <span>{% icon "saves" %}<span class="visually-hidden">所属存档</span><a href="{% url 'ops:save_home' flight.program_id %}">{{ flight.program }}</a></span>
   {% endif %}
+  {% if flight.executed %}<span>当前关联</span>{% endif %}
   <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
   {% if not recent %}
     <span>{% icon "payloads" %}<span class="visually-hidden">载荷</span>{{ flight.payload|default:"无载荷" }}</span>

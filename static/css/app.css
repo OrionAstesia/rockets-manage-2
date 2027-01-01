@@ -71,6 +71,27 @@
   --app-target: 2rem;
 }
 body { min-height: 100vh; font-variant-numeric: tabular-nums; }
+.list-filters { margin-block: .5rem 1rem; border-block: 1px solid var(--tblr-border-color); }
+.list-filters summary, .flight-snapshot summary {
+  color: var(--tblr-link-color);
+  cursor: pointer;
+  padding-block: .5rem;
+  min-height: var(--app-target);
+}
+.list-filters form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+  align-items: end;
+  padding-bottom: 1rem;
+}
+.list-filters form > :is(p, ul) { grid-column: 1 / -1; margin: 0; }
+.list-filters .form-control, .list-filters .form-select { border-color: var(--app-input-border); }
+.list-filters label { display: block; margin-bottom: .25rem; font-size: .8125rem; }
+.list-filters form > div, .list-filters .form-control { min-width: 0; }
+.list-filters .errorlist { color: var(--tblr-danger-text); }
+.list-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: 1rem; }
+.list-pages .btn { min-width: var(--app-target); }
 h1.h4 { font-size: 1.5rem; line-height: 1.35; overflow-wrap: anywhere; }
 h2.h5 { font-size: 1.0625rem; line-height: 1.5; }
 .section-code {

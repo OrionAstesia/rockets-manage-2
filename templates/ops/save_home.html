@@ -7,20 +7,23 @@
 <div class="save-view">
   <div class="save-meta mb-3">
     <span class="save-mode">{{ save.get_game_mode_display }}</span>
+    <a href="{% url 'core:home' %}">工作台</a>
+    <a href="{% url 'core:save_list' %}">切换存档</a>
     <span>开始日期 {% if save.start_date %}<time datetime="{{ save.start_date|date:'Y-m-d' }}">{{ save.start_date }}</time>{% else %}未设置{% endif %}</span>
-    <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ spacecraft|length }}</a>
+    <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ craft_page.paginator.count }}</a>
   </div>
   <div class="save-grid">
     <section id="flights" tabindex="-1" aria-labelledby="flights-title">
       <header class="save-heading">
-        <h2 id="flights-title">{% icon "flights" %}发射日志 <span>{{ flights|length }}</span><small class="section-code" aria-hidden="true">FLIGHT LOG</small></h2>
+        <h2 id="flights-title">{% icon "flights" %}发射日志 <span>{{ log_page.paginator.count }}</span><small class="section-code" aria-hidden="true">FLIGHT LOG</small></h2>
         {% if ready %}
           <div class="d-flex gap-2">
-            <a class="btn btn-sm btn-outline-secondary" href="?action=create&amp;entity=flight" aria-label="新增日志">{% icon "flights" %}日志</a>
-            <a class="btn btn-sm btn-create" href="?action=plan" aria-label="新增计划">{% icon "plan" %}计划</a>
+            <a class="btn btn-sm btn-outline-secondary" href="?action=create&amp;entity=flight{{ query_suffix }}" aria-label="新增日志">{% icon "flights" %}日志</a>
+            <a class="btn btn-sm btn-create" href="?action=plan{{ query_suffix }}" aria-label="新增计划">{% icon "plan" %}计划</a>
           </div>
         {% endif %}
       </header>
+      {% include "includes/_filters.html" with page=log_page label="发射日志" hint="按任务名称、状态和实际日期筛选，无实际日期时使用计划日期。" %}
       {% if not ready %}
         <div class="save-panel save-empty">{% icon "info" %}{% if not flights %}还没有发射日志。{% endif %}安排发射前，请先添加<a href="{% url 'ops:save_rockets' save.pk %}">火箭</a>和<a href="{% url 'ops:save_sites' save.pk %}">发射场</a>。</div>
       {% endif %}
@@ -31,22 +34,29 @@
           {% for flight in group.list %}
             <article class="mission{% if flight == next_launch %} mission-next{% endif %}" id="flight-{{ flight.pk }}" tabindex="-1">
               {% include "includes/_flight_summary.html" %}
+              {% if flight.related_query %}
+                <a href="?{{ flight.related_query }}#spacecraft">查看关联航天器（{{ flight.craft_count }}）</a>
+              {% endif %}
+              {% if flight.executed %}{% include "ops/_snapshot.html" with snap=flight.snapshot only %}{% endif %}
               {% include "ops/_flight_actions.html" %}
             </article>
           {% endfor %}
         </div>
       {% empty %}
-        {% if ready %}<p class="save-panel save-empty">还没有发射日志。点「计划」安排发射，或用「日志」补录任务。</p>{% endif %}
+        {% if log_page.filters.filtered %}<p class="save-panel save-empty">没有匹配的任务。</p>
+        {% elif ready %}<p class="save-panel save-empty">还没有发射日志。点「计划」安排发射，或用「日志」补录任务。</p>{% endif %}
       {% endfor %}
+      {% include "includes/_pages.html" with page=log_page label="发射日志" %}
     </section>
     <section id="spacecraft" tabindex="-1" aria-labelledby="spacecraft-title">
       <header class="save-heading">
-        <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ spacecraft|length }}</span><small class="section-code" aria-hidden="true">SPACECRAFT</small></h2>
+        <h2 id="spacecraft-title">{% icon "spacecraft" %}航天器 <span>{{ craft_page.paginator.count }}</span><small class="section-code" aria-hidden="true">SPACECRAFT</small></h2>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-open-dialog="dlg-ksp">{% icon "retry" %}同步 KSP</button>
-          <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft" aria-label="新增航天器">{% icon "add" %}航天器</a>
+          <a class="btn btn-sm btn-create" href="?action=create&amp;entity=spacecraft{{ query_suffix }}" aria-label="新增航天器">{% icon "add" %}航天器</a>
         </div>
       </header>
+      {% include "includes/_filters.html" with page=craft_page label="航天器" hint="按航天器名称、状态和来源任务的发射日期筛选。限定日期时排除无来源或无日期记录。" %}
       <div class="save-panel">
         {% for craft in spacecraft %}
         <article class="save-craft{% if craft.situation == 'DESTROYED' %} craft-destroyed{% elif not craft.is_active %} craft-retired{% endif %}"
@@ -72,17 +82,18 @@
               <dt>轨道周期</dt><dd class="craft-period">{{ craft.period }}</dd>
               {% if craft.origin %}
                 <dt>来源任务</dt>
-                <dd><a aria-describedby="mission-dates-{{ craft.origin.pk }}" href="{% url 'ops:save_home' save.pk %}#flight-{{ craft.origin.pk }}">{{ craft.origin }}</a></dd>
+                <dd><a{% if craft.on_page %} aria-describedby="mission-dates-{{ craft.origin.pk }}"{% endif %} href="{% url 'ops:save_home' save.pk %}{% if craft.on_page %}{{ current_query }}{% else %}{{ craft.origin.page_query }}{% endif %}#flight-{{ craft.origin.pk }}">{{ craft.origin }}</a></dd>
               {% endif %}
             </dl>
           </div>
           <div class="app-actions">
-            <a class="app-action" data-tip="编辑" href="?action=update&amp;entity=spacecraft&amp;pk={{ craft.pk }}" aria-label="编辑航天器 {{ craft.name }}">{% icon "edit" %}</a>
-            <a class="app-action app-danger" data-tip="删除" href="?action=delete&amp;entity=spacecraft&amp;pk={{ craft.pk }}" aria-label="删除航天器 {{ craft.name }}">{% icon "delete" %}</a>
+            <a class="app-action" data-tip="编辑" href="?action=update&amp;entity=spacecraft&amp;pk={{ craft.pk }}{{ query_suffix }}" aria-label="编辑航天器 {{ craft.name }}">{% icon "edit" %}</a>
+            <a class="app-action app-danger" data-tip="删除" href="?action=delete&amp;entity=spacecraft&amp;pk={{ craft.pk }}{{ query_suffix }}" aria-label="删除航天器 {{ craft.name }}">{% icon "delete" %}</a>
           </div>
         </article>
-        {% empty %}<p class="save-empty">还没有航天器。点「＋ 航天器」新增，或从已发射的任务登记。</p>{% endfor %}
+        {% empty %}<p class="save-empty">{% if craft_page.filters.filtered %}没有匹配的航天器。{% else %}还没有航天器。点「＋ 航天器」新增，或从已发射的任务登记。{% endif %}</p>{% endfor %}
       </div>
+      {% include "includes/_pages.html" with page=craft_page label="航天器" %}
       <a class="save-jump" href="#flights">{% icon "up" %}返回发射日志</a>
     </section>
   </div>

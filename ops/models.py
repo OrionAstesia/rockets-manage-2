@@ -8,6 +8,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models, transaction
 
 from fleet.models import RocketStage
+from .snapshots import launch_snapshot
 
 
 class GameMode(models.TextChoices):
@@ -97,6 +98,7 @@ class FlightLog(models.Model):
         on_delete=models.CASCADE, related_name="flights",
     )
     detail = models.TextField("任务详情", blank=True)
+    snapshot = models.JSONField("发射快照", null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "发射日志"
@@ -106,6 +108,23 @@ class FlightLog(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def executed(self):
+        return self.state in (FlightState.LAUNCHED, FlightState.FAILED)
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        # 完整编辑表单与 Admin 也可以把计划改为已执行。直接补录的历史不反推配置。
+        fields = kwargs.get("update_fields")
+        if self.pk and not self._state.adding and (fields is None or "state" in fields):
+            old = FlightLog.objects.select_for_update().only("state", "snapshot").get(pk=self.pk)
+            self.snapshot = old.snapshot
+            if self.executed and not old.executed and self.snapshot is None:
+                self.snapshot = launch_snapshot(self)
+                if fields is not None:
+                    kwargs["update_fields"] = {*fields, "snapshot"}
+        return super().save(*args, **kwargs)
 
     def failure_stage_orders(self):
         """只认这枚火箭实际存在的正级序，级序可以不连续。"""

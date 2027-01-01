@@ -6,14 +6,15 @@
 {% block fab %}{% endblock %}
 
 {% block content %}
-<div class="catalog">
+<div class="catalog" id="agenda">
   <header class="catalog-heading">
     <div>
-      <span class="catalog-scope">{% icon "saves" %}全部存档</span>
+      <span class="catalog-scope">{% icon "saves" %}{{ agenda.filters.cleaned_data.save|default:"全部存档" }}</span>
       <span>按计划日期升序，未定排最后</span>
     </div>
-    <strong>共 {{ flights|length }} 项待发任务</strong>
+    <strong>共 {{ agenda.paginator.count }} 项待发任务</strong>
   </header>
+  {% include "includes/_filters.html" with page=agenda label="日程" hint="仅显示计划中的任务。按任务名称、排期状态、计划日期和存档筛选。" %}
   {% if flights %}
     {% regroup flights by planned_date|date:"Y 年 m 月" as months %}
     {% for month in months %}
@@ -34,8 +35,8 @@
               {% for flight in day.list %}
                 {% url 'ops:save_home' flight.program_id as home %}
                 <li>
-                  <a class="schedule-name" aria-describedby="date-{{ day.list.0.pk }} program-{{ flight.pk }}" href="{{ home }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
-                  <a class="schedule-program" id="program-{{ flight.pk }}" aria-label="在存档 {{ flight.program }} 中查看 {{ flight.name }}" href="{{ home }}#flight-{{ flight.pk }}">{% icon "saves" %}{{ flight.program }}</a>
+                  <a class="schedule-name" aria-describedby="date-{{ day.list.0.pk }} program-{{ flight.pk }}" href="{{ home }}{{ flight.page_query }}#flight-{{ flight.pk }}">{{ flight.name }}</a>
+                  <a class="schedule-program" id="program-{{ flight.pk }}" aria-label="在存档 {{ flight.program }} 中查看 {{ flight.name }}" href="{{ home }}{{ flight.page_query }}#flight-{{ flight.pk }}">{% icon "saves" %}{{ flight.program }}</a>
                   <div class="schedule-details">
                     <span>{% icon "rockets" %}<span class="visually-hidden">运载火箭</span><a href="{% url 'fleet:rocket_detail' flight.rocket_id %}">{{ flight.rocket }}</a></span>
                     <span>{% icon "payloads" %}<span class="visually-hidden">有效载荷</span>{{ flight.payload|default:"无载荷" }}</span>
@@ -50,7 +51,8 @@
       </section>
     {% endfor %}
   {% else %}
-    <p class="schedule-empty">{% icon "schedule" %}目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「计划」安排发射。</p>
+    <p class="schedule-empty">{% icon "schedule" %}{% if agenda.filters.filtered %}没有匹配的待发任务。{% else %}目前没有计划中的发射。请从<a href="{% url 'core:save_list' %}">存档列表</a>进入存档主页，点击「计划」安排发射。{% endif %}</p>
   {% endif %}
+  {% include "includes/_pages.html" with page=agenda label="日程" %}
 </div>
 {% endblock %}

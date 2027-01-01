@@ -1,22 +1,22 @@
 {% load icons %}
 <div class="app-actions mt-2">
   {% if flight.pending %}
-    <a class="btn btn-sm btn-primary" href="?action=launch&amp;pk={{ flight.pk }}" aria-label="执行发射 {{ flight.name }}">{% icon "rockets" %}执行发射</a>
-    <a class="app-action" href="?action=reschedule&amp;pk={{ flight.pk }}" aria-label="改期 {{ flight.name }}" data-tip="改期">{% icon "schedule" %}</a>
+    <a class="btn btn-sm btn-primary" href="?action=launch&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="执行发射 {{ flight.name }}">{% icon "rockets" %}执行发射</a>
+    <a class="app-action" href="?action=reschedule&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="改期 {{ flight.name }}" data-tip="改期">{% icon "schedule" %}</a>
   {% elif flight.state == 'LAUNCHED' %}
-    <a class="btn btn-sm btn-create" href="?action=register&amp;pk={{ flight.pk }}" aria-label="登记航天器 {{ flight.name }}">{% icon "spacecraft" %}登记航天器</a>
+    <a class="btn btn-sm btn-create" href="?action=register&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="登记航天器 {{ flight.name }}">{% icon "spacecraft" %}登记航天器</a>
   {% elif flight.state == 'FAILED' %}
-    <a class="btn btn-sm btn-create" href="?action=retry&amp;pk={{ flight.pk }}" aria-label="重新计划 {{ flight.name }}">{% icon "retry" %}重新计划</a>
+    <a class="btn btn-sm btn-create" href="?action=retry&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="重新计划 {{ flight.name }}">{% icon "retry" %}重新计划</a>
   {% else %}
-    <a class="btn btn-sm btn-outline-secondary" href="?action=restore&amp;pk={{ flight.pk }}" aria-label="恢复计划 {{ flight.name }}">{% icon "restore" %}恢复计划</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?action=restore&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="恢复计划 {{ flight.name }}">{% icon "restore" %}恢复计划</a>
   {% endif %}
-  <a class="app-action ms-auto" href="?action=update&amp;entity=flight&amp;pk={{ flight.pk }}" aria-label="编辑发射日志 {{ flight.name }}" data-tip="编辑">{% icon "edit" %}</a>
+  <a class="app-action ms-auto" href="?action=update&amp;entity=flight&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="编辑发射日志 {{ flight.name }}" data-tip="编辑">{% icon "edit" %}</a>
   <button type="button" class="app-action" popovertarget="flight-actions-{{ flight.pk }}"
           data-tip="更多" aria-label="发射日志 {{ flight.name }} 的更多操作">{% icon "more" %}</button>
   <div class="app-menu" popover="auto" id="flight-actions-{{ flight.pk }}">
     {% if flight.pending %}
-      <a href="?action=cancel&amp;pk={{ flight.pk }}" aria-label="取消计划 {{ flight.name }}">{% icon "cancel" %}取消计划</a>
+      <a href="?action=cancel&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="取消计划 {{ flight.name }}">{% icon "cancel" %}取消计划</a>
     {% endif %}
-    <a class="app-danger" href="?action=delete&amp;entity=flight&amp;pk={{ flight.pk }}" aria-label="删除发射日志 {{ flight.name }}">{% icon "delete" %}删除日志</a>
+    <a class="app-danger" href="?action=delete&amp;entity=flight&amp;pk={{ flight.pk }}{{ query_suffix }}" aria-label="删除发射日志 {{ flight.name }}">{% icon "delete" %}删除日志</a>
   </div>
 </div>

@@ -1,0 +1,23 @@
+{% if snap %}
+  <details class="flight-snapshot">
+    <summary>发射快照 · {{ snap.rocket.name }}</summary>
+    <dl>
+      <dt>发射场</dt><dd>{{ snap.site }} · {{ snap.body.name }}</dd>
+      <dt>载荷</dt><dd>{{ snap.payload.name|default:"无载荷" }} · {{ snap.payload_mass }} t</dd>
+      <dt>起飞质量</dt><dd>{{ snap.launch_mass|floatformat:3|default:"—" }} t</dd>
+      <dt>总 Δv</dt><dd>{{ snap.total_dv|floatformat:1|default:"—" }} m/s</dd>
+      <dt>起飞推重比</dt><dd>{{ snap.twr|floatformat:2|default:"—" }}</dd>
+      <dt>任务成本</dt><dd>{{ snap.cost }} √</dd>
+    </dl>
+    {% for stage in snap.stages %}
+      <div class="snapshot-stage">
+        <strong>第 {{ stage.stage_order }} 级</strong> · {{ stage.separation }} · 结构 {{ stage.structure_mass }} t
+        <div>引擎 {{ stage.engine.name|default:"—" }} × {{ stage.engine_count }} · 燃料罐 {{ stage.tank.name|default:"—" }} × {{ stage.tank_count }}</div>
+        <div>Δv {{ stage.delta_v|floatformat:1|default:"—" }} m/s</div>
+      </div>
+    {% empty %}<p>执行时未配置火箭级。</p>{% endfor %}
+    <small>按执行时的配置估算，缺少计算条件的数值显示为 —。</small>
+  </details>
+{% else %}
+  <div class="mission-details">无发射快照 · 历史配置未知</div>
+{% endif %}
