@@ -1,0 +1,90 @@
+GAME
+{
+Title = 星海 (CAREER)
+Mode = CAREER
+version = 1.12.5
+FLIGHTSTATE
+{
+UT = 412800
+VESSEL
+{
+pid = 00000000000000000000000000000001
+name = 天穹空间站
+type = Station
+sit = ORBITING
+
+ORBIT
+{
+IDENT = Squad/Kerbin
+REF = 1
+SMA = 712000
+ECC = 0.004
+INC = 27
+}
+}
+VESSEL
+{
+pid = 00000000000000000000000000000002
+name = 晨星实验舱
+type = Probe
+sit = ORBITING
+
+ORBIT
+{
+IDENT = Squad/Kerbin
+REF = 1
+SMA = 700000
+ECC = 0
+INC = 90
+}
+}
+VESSEL
+{
+pid = 00000000000000000000000000000003
+name = 极光测绘星
+type = Probe
+sit = ORBITING
+
+ORBIT
+{
+IDENT = Squad/Kerbin
+REF = 1
+SMA = 700000
+ECC = 0
+INC = 90
+}
+}
+VESSEL
+{
+pid = 00000000000000000000000000000004
+name = 外部任务
+type = Probe
+sit = ORBITING
+
+ORBIT
+{
+IDENT = Squad/Kerbin
+REF = 1
+SMA = 700000
+ECC = 0
+INC = 90
+}
+}
+VESSEL
+{
+pid = 00000000000000000000000000000005
+name = 月面信标
+type = Flag
+sit = ORBITING
+
+ORBIT
+{
+IDENT = Squad/Kerbin
+REF = 1
+SMA = 700000
+ECC = 0
+INC = 90
+}
+}
+}
+}

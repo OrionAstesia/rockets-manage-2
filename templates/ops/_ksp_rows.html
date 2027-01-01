@@ -11,11 +11,18 @@
     {% endif %}
     <div class="text-secondary">{{ row.kind|default:"类型未知" }} · {{ row.body|default:"天体未知" }} · {{ row.state|default:"状态未知" }} · {{ row.raw.crew_count }} 人</div>
     {% if row.changes %}
-      <dl class="ksp-changes">
+      <table class="ksp-changes">
+        <thead><tr><th scope="col">字段</th><th scope="col">当前值</th><th scope="col">同步后</th></tr></thead>
+        <tbody>
         {% for label, before, after in row.changes %}
-          <dt>{{ label }}</dt><dd><del>{{ before }}</del> → <strong>{{ after }}</strong></dd>
+          <tr>
+            <th scope="row">{{ label }}</th>
+            <td><span aria-hidden="true">当前值</span>{{ before }}</td>
+            <td><span aria-hidden="true">同步后</span>{{ after }}</td>
+          </tr>
         {% endfor %}
-      </dl>
+        </tbody>
+      </table>
     {% endif %}
     {% if row.reasons %}<div class="{% if warning %}ksp-warning{% else %}text-secondary{% endif %}">{{ row.reasons|join:" " }}</div>{% endif %}
     <details>

@@ -5,12 +5,14 @@
 {% block fab %}{% endblock %}
 {% block content %}
 <div class="save-view">
-  <div class="save-meta mb-3">
+  <div class="save-meta save-context">
     <span class="save-mode">{{ save.get_game_mode_display }}</span>
-    <a href="{% url 'core:home' %}">工作台</a>
-    <a href="{% url 'core:save_list' %}">切换存档</a>
     <span>开始日期 {% if save.start_date %}<time datetime="{{ save.start_date|date:'Y-m-d' }}">{{ save.start_date }}</time>{% else %}未设置{% endif %}</span>
-    <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ craft_page.paginator.count }}</a>
+    <div class="save-shortcuts">
+      <a href="{% url 'core:home' %}">{% icon "save_home" %}工作台</a>
+      <a href="{% url 'core:save_list' %}">{% icon "saves" %}切换存档</a>
+      <a class="save-jump" href="#spacecraft">{% icon "down" %}航天器 {{ craft_page.paginator.count }}</a>
+    </div>
   </div>
   <div class="save-grid">
     <section id="flights" tabindex="-1" aria-labelledby="flights-title">

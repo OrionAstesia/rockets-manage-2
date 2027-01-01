@@ -8,15 +8,25 @@
   const error = document.getElementById("ksp-error");
   const again = document.getElementById("ksp-again");
   const submit = form.querySelector('[type="submit"]');
+  const selection = document.getElementById("ksp-selection");
+  const countLabel = document.getElementById("ksp-count");
+  const hint = document.getElementById("ksp-blocked");
   let request;
   let saving = false;
 
   function updateControls() {
+    const choices = result.querySelectorAll('[name="selected"]');
     const count = result.querySelectorAll('[name="selected"]:checked').length;
     const blocked = result.querySelector('[name="acknowledged"]:not(:checked)');
     submit.disabled = !!request || (picker.hidden && (!count || !!blocked));
     if (request) submit.textContent = saving ? "正在同步…" : "正在读取…";
-    else submit.textContent = picker.hidden ? "确认同步 (" + count + ")" : "预览差异";
+    else submit.textContent = picker.hidden ? "确认同步" : "预览差异";
+    selection.hidden = !picker.hidden;
+    countLabel.textContent = "已选 " + count + " 艘";
+    if (!choices.length) hint.textContent = "没有可写入的变更";
+    else if (!count) hint.textContent = "请勾选要同步的航天器";
+    else if (blocked) hint.textContent = "请先确认风险提示";
+    else hint.textContent = "将写入目标存档";
     picker.disabled = !!request;
     result.disabled = again.disabled = saving;
     for (const button of dialog.querySelectorAll("[data-close-dialog]")) button.disabled = saving;

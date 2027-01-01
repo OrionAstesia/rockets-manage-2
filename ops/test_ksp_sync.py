@@ -33,6 +33,7 @@ class KspSyncTests(TestCase):
         self.params = params
         response = self.client.post(self.preview_url, {"snapshot": upload(self.text), **params})
         self.assertEqual(response.status_code, 200)
+        self.response = response
         self.plan = response.context
         return self.plan
 
@@ -147,6 +148,21 @@ class KspSyncTests(TestCase):
         self.confirm()
         self.assertEqual(self.save.spacecraft.filter(is_active=True).count(), 4)
         self.assertEqual(len(self.preview(vessel(4, name="4"))["unchanged"]), 1)
+
+    def test_preview_separates_rollback_acknowledgement_and_write_choices(self):
+        self.save.ksp_last_ut = 200
+        self.save.save()
+        self.save.spacecraft.create(name="已关联", body=self.body, ksp_pid=UUID(int=1).hex, sma=720000)
+        self.save.spacecraft.create(name="手工记录", body=self.body)
+        self.preview(vessel(1, name="已关联"), vessel(2, name="手工记录"), vessel(3, name="新记录"))
+        self.assertContains(self.response, 'class="ksp-risk"', count=1)
+        self.assertContains(self.response, 'name="acknowledged"', count=1)
+        self.assertContains(self.response, 'name="selected"', count=3)
+        self.assertContains(self.response, ' checked', count=2)
+        self.assertContains(self.response, '<th scope="col">当前值</th>', count=2)
+        self.assertContains(self.response, '<th scope="col">同步后</th>', count=2)
+        self.assertContains(self.response, '当前值</span>720000.0')
+        self.assertContains(self.response, '同步后</span>700000.0')
 
     def test_time_or_identity_warnings_require_acknowledgement(self):
         self.preview(vessel(1))

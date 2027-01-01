@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI-14 · 存档与同步样板对照</title>
+<link rel="stylesheet" href="../../../static/css/app.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--tblr-body-bg); color: var(--tblr-body-color); font: 14px/1.6 var(--tblr-font-sans-serif); }
+  header, main { padding: 1rem clamp(1rem, 3vw, 4rem); }
+  header { background: var(--sidebar); border-bottom: 1px solid var(--tblr-border-color); }
+  h1 { font-size: 1.375rem; margin: 0; }
+  h1 span, a, figure:last-child figcaption { color: var(--tblr-link-color); }
+  h1 span, figcaption { font-family: var(--tblr-font-monospace); }
+  form, fieldset { display: flex; flex-wrap: wrap; }
+  form { gap: .75rem 1.5rem; margin-top: 1rem; }
+  fieldset { padding: 0; border: none; margin: 0; min-width: 0; }
+  label { position: relative; }
+  input { position: absolute; opacity: 0; }
+  label span { display: block; padding: .625rem .875rem; border-bottom: 2px solid var(--tblr-border-color); cursor: pointer; }
+  :checked + span { background: var(--tblr-active-bg); color: var(--tblr-link-color); border-color: currentColor; }
+  :focus-visible + span { outline: 2px solid var(--tblr-link-color); outline-offset: 2px; }
+  p { color: var(--tblr-secondary-color); margin: 1rem 0 0; }
+  main { display: flex; justify-content: center; gap: 1.25rem; align-items: start; }
+  figure { margin: 0; min-width: 0; width: 100%; }
+  figcaption { margin-bottom: .5rem; }
+  img { display: block; width: 100%; border: 1px solid var(--tblr-border-color); }
+  @media(max-width: 760px) { main { flex-direction: column; align-items: center; } }
+</style>
+<header>
+  <h1><span>UI-14</span>　存档与同步样板</h1>
+  <form>
+    <fieldset aria-label="样板">
+      <label><input type="radio" name="sample" value="home" checked><span>存档主页</span></label>
+      <label><input type="radio" name="sample" value="ksp"><span>同步预览</span></label>
+    </fieldset>
+    <fieldset aria-label="视口">
+      <label><input type="radio" name="width" value="1440" checked><span>1440 × 900</span></label>
+      <label><input type="radio" name="width" value="390"><span>390 × 844</span></label>
+    </fieldset>
+    <fieldset aria-label="主题">
+      <label><input type="radio" name="theme" value="dark" checked><span>深色</span></label>
+      <label><input type="radio" name="theme" value="light"><span>浅色</span></label>
+    </fieldset>
+  </form>
+  <p aria-live="polite"></p>
+</header>
+<main>
+  <figure><figcaption>01　改造前</figcaption><a><img alt="改造前"></a></figure>
+  <figure><figcaption>02　UI-14 样板</figcaption><a><img alt="UI-14 样板"></a></figure>
+</main>
+<script>
+  const form = document.querySelector("form");
+  function compare() {
+    const {sample, width, theme} = Object.fromEntries(new FormData(form));
+    const home = sample === "home";
+    document.documentElement.dataset.bsTheme = theme;
+    document.querySelector("p").textContent = (home
+      ? "对照下次发射的日期短线、晨星实验舱对接的选中角标、两艘关联航天器和键盘焦点。"
+      : "对照目标存档、回档警告和底栏。已勾选两艘，核对风险后才能提交。") + " 点击截图查看原图。";
+    document.querySelectorAll("figure").forEach((figure, i) => {
+      const name = [i ? "after" : "before", sample, width, theme].join("-") + ".png";
+      figure.style.maxWidth = width + "px";
+      figure.querySelector("a").href = name;
+      const img = figure.querySelector("img");
+      img.src = name;
+      img.alt = [i ? "样板" : "改造前", home ? "存档主页" : "同步预览", width + " px", theme === "dark" ? "深色" : "浅色"].join(" · ");
+    });
+  }
+  form.addEventListener("change", compare);
+  compare();
+</script>
+</html>

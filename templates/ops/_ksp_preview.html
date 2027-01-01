@@ -2,25 +2,29 @@
 <input type="hidden" name="token" value="{{ token }}">
 <div class="ksp-comparison">
   <div>
-    <span>游戏存档 · {{ mode|default:"模式未知" }}</span>
+    <span>{% icon "brand" %}游戏存档 · {{ mode|default:"模式未知" }}</span>
     <strong>{{ header.Title|default:"标题缺失" }}</strong>
-    <span>KSP {{ header.version|default:"—" }} · UT {{ header.UT|default:"—" }}</span>
+    <span>KSP {{ header.version|default:"—" }} · <bdi>UT {{ header.UT|default:"—" }}</bdi></span>
   </div>
   <div>
-    <span>目标存档 · {{ save.get_game_mode_display }}</span>
+    <span>{% icon "saves" %}目标存档 · {{ save.get_game_mode_display }}</span>
     <strong>{{ save.name }}</strong>
-    <span>{% if save.ksp_synced_at %}上次同步 {{ save.ksp_synced_at|date:"Y-m-d H:i" }} · UT {{ save.ksp_last_ut|default_if_none:"未知" }}{% else %}尚未同步{% endif %}</span>
+    <span>{% if save.ksp_synced_at %}上次同步 {{ save.ksp_synced_at|date:"Y-m-d H:i" }} · <bdi>UT {{ save.ksp_last_ut|default_if_none:"未知" }}</bdi>{% else %}尚未同步{% endif %}</span>
   </div>
 </div>
 {% if stock_refs %}<p class="form-hint">缺少天体标识时使用原版编号（REF）。</p>{% endif %}
-{% for message in warnings %}
-  <p class="ksp-warning">{% icon "warning" %}{{ message }}</p>
-{% endfor %}
-{% if warnings and options %}
-  <label class="ksp-choice" for="ksp-ack">
-    <input type="checkbox" class="form-check-input" name="acknowledged" id="ksp-ack">
-    已核对目标和快照时间，允许所选记录覆盖项目数据
-  </label>
+{% if warnings %}
+  <div class="ksp-risk">
+    {% for message in warnings %}
+      <p class="ksp-warning">{% icon "warning" %}{{ message }}</p>
+    {% endfor %}
+    {% if options %}
+      <label class="ksp-choice" for="ksp-ack">
+        <input type="checkbox" class="form-check-input" name="acknowledged" id="ksp-ack">
+        已核对目标和快照时间，允许所选记录覆盖项目数据
+      </label>
+    {% endif %}
+  </div>
 {% endif %}
 <dl class="ksp-counts">
   <div><dt>总数</dt><dd>{{ total }}</dd></div>
@@ -29,7 +33,7 @@
   <div><dt>可绑定</dt><dd>{{ bind|length }}</dd></div>
   <div><dt>乘员</dt><dd>{{ crew }}</dd></div>
 </dl>
-<p class="text-secondary">无变化 {{ unchanged|length }} · 冲突 {{ conflict|length }} · 待处理 {{ pending|length }} · 忽略 {{ ignored_count }}</p>
+<p class="text-secondary ksp-other">无变化 {{ unchanged|length }} · 冲突 {{ conflict|length }} · 待处理 {{ pending|length }} · 忽略 {{ ignored_count }}</p>
 {% if not total %}<p>该存档没有直属航天器。</p>
 {% elif not options %}<p>没有可写入的变更。</p>
 {% else %}<p>仅同步勾选项。保留在役状态、备注、来源发射和手工周期。</p>{% endif %}

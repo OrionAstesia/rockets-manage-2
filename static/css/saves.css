@@ -99,19 +99,40 @@
 .save-type b { margin-left: auto; }
 .save-recent { padding: 1rem; }
 
+/* 存档主页与同步样板共享正文和记录间距，其余页面沿用原样。 */
+.save-context, #flights, #spacecraft, #dlg-ksp {
+  --record-gap: .75rem;
+  --record-text: .875rem;
+}
+.save-context { margin-bottom: 1.25rem; gap: .5rem var(--record-gap); font-size: var(--record-text); }
+.save-shortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--record-gap); margin-left: auto; }
+.save-shortcuts a:not(.save-jump), .ksp-comparison > div > span:first-child {
+  display: inline-flex;
+  gap: .375rem;
+  align-items: center;
+}
+.save-shortcuts a { min-height: var(--app-target); }
+.save-shortcuts .icon, .ksp-comparison .icon { --tblr-icon-size: 1rem; }
+:is(#flights, #spacecraft) .list-filters:not([open]) summary { color: var(--tblr-secondary-color); }
+:is(#flights, #spacecraft) .list-filters summary:is(:hover, :focus-visible) { color: var(--tblr-link-color); }
+.mission :is(.mission-dates, .mission-details), .save-craft .craft-details { font-size: var(--record-text); }
 /* 发射日志 */
 .mission-group + .mission-group { margin-top: 1.25rem; }
 .mission-group h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--record-gap);
   margin: 0;
   padding: .5rem 1rem;
-  font-size: .8125rem;
+  font-size: var(--record-text);
   font-weight: 600;
   color: var(--tblr-secondary-color);
   background: var(--sidebar);
   border-bottom: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius) var(--tblr-border-radius) 0 0;
 }
-.mission { padding: .75rem 1rem; scroll-margin-top: 1rem; }
+.mission-group h3::after { content: ""; flex: 1; border-top: 1px solid var(--tblr-border-color); }
+.mission { padding: var(--record-gap) 1rem; scroll-margin-top: 1rem; }
 .mission-title { font-size: 1rem; font-weight: 600; }
 .mission-title strong { font-weight: 600; }
 .mission-dates { gap: .25rem .75rem; }
@@ -162,11 +183,15 @@
   text-align: right;
 }
 .mission .mission-dates time { display: inline-block; margin-left: .25rem; }
-.mission-next {
-  box-shadow: inset 3px 0 var(--tblr-link-color);
-  background: color-mix(in srgb, var(--tblr-link-color) 5%, var(--tblr-bg-surface));
+.mission-next .mission-dates span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.25rem;
+  margin-right: .5rem;
+  border-top: 2px solid currentColor;
 }
-.mission-next time { font-size: .9375rem; }
+.mission-next time { font-size: 1rem; }
 .mission-next .mission-dates, .mission-next time { color: var(--tblr-link-color); font-weight: 600; }
 .mission-details { margin-top: .25rem; gap: .25rem 1rem; }
 .mission-success { color: var(--tblr-success-text); }
@@ -179,14 +204,19 @@
 .save-craft {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: .25rem .75rem;
+  gap: .25rem var(--record-gap);
   padding: 1rem;
 }
 .save-craft .save-symbol {
+  position: relative;
   grid-row: 1 / 3;
   width: 3rem;
   height: 3rem;
   border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+.save-craft:not(.is-linked, .craft-retired, .craft-destroyed) .save-symbol {
+  color: var(--tblr-secondary-color);
+  background: var(--sidebar);
 }
 .save-craft .save-symbol svg { width: 1.75rem; height: 1.75rem; }
 .craft-retired .save-symbol { color: var(--tblr-secondary-color); }
@@ -213,22 +243,40 @@
 .craft-details dd { margin: 0; }
 .craft-period { color: var(--tblr-body-color); text-wrap: balance; }
 
-/* 原生锚点负责定位。脚本可用时，预览、固定选择和来源行共用一种标记。 */
-.mission:target:has(.mission-select:disabled), .save-grid .is-linked {
+/* 固定任务独立于随指针或焦点移动的预览。 */
+.mission:has(.mission-select[aria-pressed="true"]), .mission:target:has(.mission-select:disabled) {
+  position: relative;
   background-color: var(--tblr-active-bg);
-  box-shadow: inset 4px 0 var(--tblr-link-color);
 }
-.save-craft.is-linked .mission-title strong { text-decoration: underline; text-underline-offset: .25em; }
-/* 仅在浏览器定位任务时强调一次。鼠标预览和手动切换继续使用静态色带。 */
+.mission:has(.mission-select[aria-pressed="true"])::before, .mission:target:has(.mission-select:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-top: 10px solid var(--tblr-link-color);
+  border-right: 10px solid transparent;
+  pointer-events: none;
+}
+.mission.is-linked:not(:has([aria-pressed="true"])), .save-craft.is-linked {
+  background-color: color-mix(in srgb, var(--tblr-link-color) 5%, var(--tblr-bg-surface));
+}
+.save-craft.is-linked .save-symbol::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -.625rem;
+  border-left: 2px solid var(--tblr-link-color);
+}
+.save-craft.is-linked .craft-details a { text-decoration: underline 2px; text-underline-offset: .25em; }
+/* 原生锚点定位时短暂提示。 */
 @media (prefers-reduced-motion: no-preference) {
   .mission:target { animation: mission-locate 800ms ease-out; }
 }
 @keyframes mission-locate {
-  from { box-shadow: inset 6px 0 var(--tblr-link-color), inset 0 0 0 2px var(--tblr-link-color); }
+  from { box-shadow: inset 0 0 0 2px var(--tblr-link-color); }
 }
 
 @container saves (width < 46rem) {
   .save-grid { grid-template-columns: minmax(0, 1fr); }
+  .save-shortcuts { flex-basis: 100%; }
   .save-jump { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.75rem; margin-left: auto; }
   .save-jump .icon { --tblr-icon-size: 1rem; }
 }
@@ -267,36 +315,66 @@
   gap: .75rem;
   color: var(--tblr-secondary-color);
 }
-.ksp-comparison strong { display: block; color: var(--tblr-body-color); font-size: 1rem; }
-.ksp-warning { margin: .5rem 0 0; color: var(--tblr-warning-text); }
+.ksp-comparison strong { display: block; color: var(--tblr-body-color); font-size: 1.125rem; margin-block: .125rem; }
+.ksp-comparison bdi { font-family: var(--tblr-font-monospace); }
+.ksp-comparison > div + div { padding-left: 1rem; border-left: 1px solid var(--tblr-border-color); }
+.ksp-comparison > div + div > span:first-child { font-weight: 600; color: var(--tblr-link-color); }
+.ksp-risk {
+  margin-top: var(--record-gap);
+  padding: .5rem var(--record-gap);
+  background: color-mix(in srgb, var(--tblr-warning-text) 7%, var(--tblr-bg-surface));
+}
+.ksp-warning { display: flex; align-items: start; gap: .5rem; margin: 0; color: var(--tblr-warning-text); }
+.ksp-warning .icon { flex: none; }
+.ksp-risk .ksp-choice { margin-top: .25rem; }
 .ksp-counts {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   text-align: center;
-  margin: 1rem 0;
-  padding: .625rem 0;
+  margin: var(--record-gap) 0 .5rem;
+  padding: .5rem 0;
   background: var(--sidebar);
   border-block: 1px solid var(--tblr-border-color);
 }
 .ksp-counts dt { font-size: .8125rem; font-weight: 400; }
 .ksp-counts dd { margin: 0; font: 600 1.125rem var(--tblr-font-monospace); color: var(--tblr-body-color); }
-.ksp-group summary { cursor: pointer; padding: .75rem .25rem; border-top: 1px solid var(--tblr-border-color); }
+.ksp-other { margin: 0 0 .25rem; }
+.ksp-group summary { cursor: pointer; padding: var(--record-gap) .25rem; border-top: 1px solid var(--tblr-border-color); }
 .ksp-group > summary { font-weight: 600; color: var(--tblr-link-color); }
 .ksp-group summary:focus-visible { outline: 2px solid var(--tblr-link-color); outline-offset: -2px; }
-.ksp-row { margin-left: 1rem; padding: .375rem 0; border-top: 1px solid var(--tblr-border-color); }
+.ksp-row { padding: .5rem var(--record-gap); border-top: 1px solid var(--tblr-border-color); }
+.ksp-row:has([name="selected"]:checked) { background: var(--sidebar); }
 .ksp-row summary { border: none; padding: .375rem 0; color: var(--tblr-link-color); }
 .ksp-choice { display: flex; gap: .625rem; align-items: center; min-height: 2rem; cursor: pointer; }
-.ksp-choice .form-check-input { margin: 0; flex-shrink: 0; }
-.ksp-changes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; margin: .375rem 0; }
-.ksp-changes dd { margin: 0; font-family: var(--tblr-font-monospace); }
-.ksp-changes del { color: var(--tblr-secondary-color); }
-.ksp-changes strong { color: var(--tblr-link-color); }
+.ksp-choice .form-check-input { margin: 0; flex-shrink: 0; border-color: var(--app-input-border); }
+.ksp-choice .form-check-input:checked { border-color: var(--app-btn-accent); }
+.ksp-changes { width: 100%; table-layout: fixed; margin: .5rem 0; font-size: var(--record-text); }
+.ksp-changes :is(th, td) { padding: .25rem .5rem; text-align: left; }
+.ksp-changes thead { color: var(--tblr-secondary-color); }
+.ksp-changes tr { border-bottom: 1px solid var(--tblr-border-color); }
+.ksp-changes td { font-family: var(--tblr-font-monospace); }
+.ksp-changes td:last-child { color: var(--tblr-link-color); font-weight: 600; }
+.ksp-changes td span { display: none; }
+#ksp-selection { display: flex; align-items: center; gap: .5rem; margin-right: auto; }
+#ksp-count { color: var(--tblr-link-color); white-space: nowrap; }
+#ksp-blocked { color: var(--tblr-secondary-color); }
 .ksp-raw { background: var(--sidebar); font: .8125rem/1.7 var(--tblr-font-monospace); padding: .75rem; }
+@media (max-width: 719.98px) {
+  #ksp-selection { flex: 1 0 100%; flex-wrap: wrap; }
+}
 @media (max-width: 575.98px) {
-  .ksp-comparison { grid-template-columns: 1fr; }
-  .ksp-row { margin-left: 0; }
+  .ksp-comparison { grid-template-columns: 1fr; gap: .5rem; }
+  .ksp-comparison > div + div { padding: .5rem 0 0; border: none; border-top: 1px solid var(--tblr-border-color); }
+  .ksp-comparison strong { font-size: 1rem; margin: 0; }
+  .ksp-row { padding-inline: .5rem; }
+  .ksp-changes thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .ksp-changes tbody, .ksp-changes tr, .ksp-changes th { display: block; }
+  .ksp-changes td { display: grid; grid-template-columns: 4rem minmax(0, 1fr); }
+  .ksp-changes td span { display: inline; color: var(--tblr-secondary-color); font: 400 var(--record-text) var(--tblr-font-sans-serif); }
+  .ksp-changes :is(th, td) { padding: .125rem 0; }
+  .ksp-changes tr { padding: .25rem 0; }
   #dlg-ksp .app-dialog-footer { gap: .375rem; padding: .625rem; }
-  #dlg-ksp .app-dialog-footer .btn { padding-inline: .5rem; min-width: 0; }
+  #dlg-ksp .app-dialog-footer .btn { padding-inline: .5rem; min-width: 0; flex-grow: 1; }
   #ksp-again .icon { display: none; }
 }
 @media (any-pointer: coarse), (max-width: 575.98px) {

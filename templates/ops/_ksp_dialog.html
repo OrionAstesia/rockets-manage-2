@@ -22,6 +22,10 @@
       <fieldset id="ksp-result" tabindex="-1" hidden></fieldset>
     </div>
     <div class="app-dialog-footer">
+      <div id="ksp-selection" role="status" hidden>
+        <strong id="ksp-count"></strong>
+        <span id="ksp-blocked"></span>
+      </div>
       <button type="button" class="btn btn-outline-secondary" data-close-dialog>关闭</button>
       <button type="button" id="ksp-again" class="btn btn-outline-secondary" hidden>{% icon "retry" %}重新选择</button>
       <button type="submit" class="btn btn-primary" aria-live="polite">预览差异</button>
